@@ -1380,6 +1380,59 @@ class CustomEntityConfigTestBase(unittest.TestCase):
         )
 
 
+class TestShotgunSchemaPermissionRead(unittest.TestCase):
+    """Test case for permission group schema read methods."""
+
+    def setUp(self):
+        self.sg = api.Shotgun(
+            "http://server_path", "script_name", "api_key", connect=False
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_group_read_no_filters(self, call_rpc):
+        self.sg.schema_permission_group_read()
+        self.assertEqual("schema_permission_group_read", call_rpc.call_args[0][0])
+        self.assertIsNone(call_rpc.call_args[0][1])
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_group_read_with_filters(self, call_rpc):
+        self.sg.schema_permission_group_read(
+            permission_group_code="artist",
+            permission_rule_set_entity_type="HumanUser",
+        )
+        self.assertEqual(
+            {
+                "permission_group_code": "artist",
+                "permission_rule_set_entity_type": "HumanUser",
+            },
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_entity_read(self, call_rpc):
+        self.sg.schema_permission_entity_read("artist", "Project")
+        self.assertEqual("schema_permission_entity_read", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {"permission_group_code": "artist", "type": "Project"},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_field_read(self, call_rpc):
+        self.sg.schema_permission_field_read(
+            "api_admin", "Shot", permission_rule_set_entity_type="ApiUser"
+        )
+        self.assertEqual("schema_permission_field_read", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {
+                "permission_group_code": "api_admin",
+                "type": "Shot",
+                "permission_rule_set_entity_type": "ApiUser",
+            },
+            call_rpc.call_args[0][1],
+        )
+
+
 class TestShotgunCustomEntityRead(CustomEntityConfigTestBase):
     """Test case for Shotgun.custom_entity_read"""
 

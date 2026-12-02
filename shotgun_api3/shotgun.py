@@ -3861,6 +3861,92 @@ class Shotgun(object):
 
         return response.get("status") == "success"
 
+    def schema_permission_group_read(
+        self,
+        permission_group_code: Optional[str] = None,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        List permission groups the caller may inspect (read-only).
+
+        Callers without the ``set_permissions`` permission see only their own group;
+        administrators see all groups for the requested ``permission_rule_set_entity_type``.
+
+        :param str permission_group_code: Optional filter to a single group code.
+        :param str permission_rule_set_entity_type: Optional ``HumanUser`` (people roles)
+            or ``ApiUser`` (script roles). Defaults to the caller's entity type.
+        :returns: List of permission group summary dicts (``id``, ``code``,
+            ``display_name``, ``entity_type``, ``parent_set_id``, ``updated_at``).
+        :rtype: list
+        """
+        params: Dict[str, Any] = {}
+        if permission_group_code is not None:
+            params["permission_group_code"] = permission_group_code
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        if params:
+            return self._call_rpc("schema_permission_group_read", params)
+        return self._call_rpc("schema_permission_group_read", None)
+
+    def schema_permission_entity_read(
+        self,
+        permission_group_code: str,
+        entity_type: str,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Read entity-level permissions for one permission group and entity type.
+
+        Returns the same configuration as the Permissions UI, including normalized
+        ``actions`` (read, create, update, retire, delete) alongside the raw
+        ``permissions`` hash.
+
+        :param str permission_group_code: Permission group code (required).
+        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
+        :param str permission_rule_set_entity_type: Optional ``HumanUser`` or ``ApiUser``
+            scope for resolving the group.
+        :returns: Dict with ``permission_group``, ``entity_type``, ``permissions``,
+            and ``actions``.
+        :rtype: dict
+        """
+        params: Dict[str, Any] = {
+            "permission_group_code": permission_group_code,
+            "type": entity_type,
+        }
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        return self._call_rpc("schema_permission_entity_read", params)
+
+    def schema_permission_field_read(
+        self,
+        permission_group_code: str,
+        entity_type: str,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Read field-level permissions for one permission group and entity type.
+
+        Each field entry includes ``see`` and ``update`` access. Fields the caller
+        cannot see are omitted unless the caller has ``set_permissions``.
+
+        :param str permission_group_code: Permission group code (required).
+        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
+        :param str permission_rule_set_entity_type: Optional ``HumanUser`` or ``ApiUser``
+            scope for resolving the group.
+        :returns: Dict with ``permission_group``, ``entity_type``, and ``fields``.
+        :rtype: dict
+        """
+        params: Dict[str, Any] = {
+            "permission_group_code": permission_group_code,
+            "type": entity_type,
+        }
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        return self._call_rpc("schema_permission_field_read", params)
+
     def custom_entity_read(self, entity_type: str) -> Dict[str, Any]:
         """
         Read the current configuration of a Custom Entity.
