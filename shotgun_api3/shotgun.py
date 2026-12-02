@@ -3876,7 +3876,9 @@ class Shotgun(object):
         :param str entity_type: The Custom Entity type to read, in its singular
             CamelCase form (e.g. ``"CustomEntity08"``). Required.
         :returns: The entity config snapshot dict with ``entity_type``, ``enabled``,
-            ``display_name``, and ``entity_config``.
+            ``display_name``, and ``entity_config``. It also includes ``description``
+            when the entity is enabled and the server has the Custom Entity
+            description feature turned on.
         :rtype: dict
         :raises shotgun_api3.ShotgunError: if the entity type is invalid (fault code 104).
         """
@@ -3924,9 +3926,11 @@ class Shotgun(object):
         entity_type: str,
         display_name: Optional[str] = None,
         entity_config: Optional[Dict[str, bool]] = None,
+        description: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Update an already-enabled Custom Entity's display name and/or feature flags.
+        Update an already-enabled Custom Entity's display name, feature flags
+        and/or description.
 
         Only the keys present in ``entity_config`` are mutated; omitted flags
         keep their current values.
@@ -3948,13 +3952,20 @@ class Shotgun(object):
             boolean values are passed through as-is. Recognized flags:
             ``enable_tasks``, ``enable_versions``, ``enable_publishes``,
             ``enable_detail_page``, ``include_in_search``, ``include_in_global_menu``.
+        :param str description: Optional plain text description of the entity, up
+            to 1000 Unicode characters. Line breaks are kept. An empty string
+            clears the description. Requires the Custom Entity description feature
+            to be turned on for the site. Otherwise the server rejects the key.
         :returns: The updated entity config snapshot dict with ``entity_type``,
-            ``enabled``, ``display_name``, and ``entity_config``.
+            ``enabled``, ``display_name``, and ``entity_config``. It also includes
+            ``description`` when the description feature is turned on.
         :rtype: dict
         :raises shotgun_api3.ShotgunError: if the entity type is invalid or not
-            yet enabled (fault code 104), or if ``display_name`` or
-            ``entity_config`` is invalid, such as a blank display name or an
-            unknown flag (fault code 103).
+            yet enabled (fault code 104), or if ``display_name``,
+            ``entity_config`` or ``description`` is invalid, such as a blank
+            display name, an unknown flag, a description that is too long or
+            contains control characters, or a description sent while the
+            feature is off (fault code 103).
         """
         self.server_caps.ensure_custom_entity_config_support()
 
@@ -3963,6 +3974,8 @@ class Shotgun(object):
             params["display_name"] = display_name
         if entity_config is not None:
             params["entity_config"] = entity_config
+        if description is not None:
+            params["description"] = description
 
         return self._call_rpc("custom_entity_configure", params)
 

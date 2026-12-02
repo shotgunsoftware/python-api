@@ -208,6 +208,10 @@ Custom Entity Configuration
 Methods to read and configure Custom Entities at the site level. They require administrator
 privileges and a server running v8.91.0 or higher.
 
+Custom Entities can also have a plain text description, set with the ``description``
+parameter of :meth:`~shotgun_api3.Shotgun.custom_entity_configure`. The description is only
+available when the Custom Entity description feature is turned on for the site.
+
 .. automethod:: Shotgun.custom_entity_read
 .. automethod:: Shotgun.custom_entity_enable
 .. automethod:: Shotgun.custom_entity_configure
