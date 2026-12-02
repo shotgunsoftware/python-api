@@ -1418,6 +1418,20 @@ class TestShotgunSchemaPermissionRead(unittest.TestCase):
         )
 
     @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_entity_read_with_rule_set_entity_type(self, call_rpc):
+        self.sg.schema_permission_entity_read(
+            "artist", "Project", permission_rule_set_entity_type="HumanUser"
+        )
+        self.assertEqual(
+            {
+                "permission_group_code": "artist",
+                "type": "Project",
+                "permission_rule_set_entity_type": "HumanUser",
+            },
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
     def test_schema_permission_field_read(self, call_rpc):
         self.sg.schema_permission_field_read(
             "api_admin", "Shot", permission_rule_set_entity_type="ApiUser"
