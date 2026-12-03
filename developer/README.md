@@ -15,6 +15,12 @@ The API comes with a copy of `certifi` inside the `shotgun_api3/lib` folder. To 
 
 where `YYYY.MM.DD` is a release found on `certifi`'s [release page](https://pypi.org/project/certifi/#history).
 
+# Previewing the documentation locally
+
+We build the `docs/` folder with `tk-docs-preview` from [tk-toolchain](https://github.com/shotgunsoftware/tk-toolchain). To preview your docs changes, install `tk-toolchain` locally, then run this from the root of the repository:
+
+    tk-docs-preview
+
 
 # Release process
 
