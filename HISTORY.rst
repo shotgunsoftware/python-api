@@ -8,7 +8,7 @@ v3.10.6 (unreleased)
 =====================
 
 - Add ``schema_permission_group_read``, ``schema_permission_entity_read``, and
-  ``schema_permission_field_read`` to read permission group configuration via API3.
+  ``schema_permission_field_read`` to read permission group configuration via API.
 - Documentation has been updated to reflect this addition.
 
 v3.10.5 (2026 Nov 4)
