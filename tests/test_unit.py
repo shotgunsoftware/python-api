@@ -1437,6 +1437,25 @@ class TestShotgunCustomEntityConfigure(CustomEntityConfigTestBase):
             call_rpc.call_args[0][1],
         )
 
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_description_sent_as_is(self, call_rpc):
+        """Line breaks and non-ASCII characters reach the server unchanged."""
+        description = "Spider work\nAraña 🕷️"
+        self.sg.custom_entity_configure("CustomEntity08", description=description)
+        self.assertEqual(
+            {"entity_type": "CustomEntity08", "description": description},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_empty_description_sent(self, call_rpc):
+        """An empty description clears it, so it must reach the server."""
+        self.sg.custom_entity_configure("CustomEntity08", description="")
+        self.assertEqual(
+            {"entity_type": "CustomEntity08", "description": ""},
+            call_rpc.call_args[0][1],
+        )
+
 
 class TestShotgunCustomEntityDisable(CustomEntityConfigTestBase):
     """Test case for Shotgun.custom_entity_disable"""
