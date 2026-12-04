@@ -4,7 +4,7 @@ Flow Production Tracking Python API Changelog
 
 Here you can see the full list of changes between each Python API release.
 
-v3.10.6 (unreleased)
+v3.11.0 (unreleased)
 =====================
 
 - Add ``schema_permission_group_read``, ``schema_permission_entity_read``, and
