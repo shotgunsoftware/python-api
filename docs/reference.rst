@@ -104,6 +104,9 @@ The documentation for all of the methods you'll need in your scripts lives in he
     Shotgun.schema_read
     Shotgun.schema
     Shotgun.entity_types
+    Shotgun.schema_permission_group_read
+    Shotgun.schema_permission_entity_read
+    Shotgun.schema_permission_field_read
 
 .. rubric:: Custom Entity Configuration
 
@@ -191,7 +194,8 @@ Methods that relate to the activity stream and following of entities in Flow Pro
 Working with the Shotgun Schema
 ===============================
 
-Methods allow you to introspect and modify the Shotgun schema.
+Methods allow you to introspect and modify the Shotgun schema, and to read
+permission group configuration (entity- and field-level rules) without using the UI.
 
 .. automethod:: Shotgun.schema_entity_read
 .. automethod:: Shotgun.schema_field_read
@@ -201,6 +205,9 @@ Methods allow you to introspect and modify the Shotgun schema.
 .. automethod:: Shotgun.schema_read
 .. automethod:: Shotgun.schema
 .. automethod:: Shotgun.entity_types
+.. automethod:: Shotgun.schema_permission_group_read
+.. automethod:: Shotgun.schema_permission_entity_read
+.. automethod:: Shotgun.schema_permission_field_read
 
 Custom Entity Configuration
 ===========================
