@@ -4,6 +4,16 @@ Flow Production Tracking Python API Changelog
 
 Here you can see the full list of changes between each Python API release.
 
+v3.11.0 (2026 Dec 4)
+=====================
+
+- Add custom entity configuration methods: ``custom_entity_read()``,
+  ``custom_entity_enable()``, ``custom_entity_configure()`` and
+  ``custom_entity_disable()``, plus ``ensure_custom_entity_config_support()``.
+- Security fixes to multipart form encoding: field and file names are now
+  escaped, form values containing the multipart boundary are rejected, and
+  Windows path separators are stripped from uploaded file names.
+
 v3.10.5 (2026 Nov 4)
 =====================
 
