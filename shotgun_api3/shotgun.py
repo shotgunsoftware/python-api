@@ -3872,8 +3872,8 @@ class Shotgun(object):
         Callers without the ``set_permissions`` permission see only their own group;
         administrators see all groups for the requested ``permission_rule_set_entity_type``.
 
-        :param str permission_group_code: Optional filter to a single group code.
-        :param str permission_rule_set_entity_type: Optional ``HumanUser`` (people roles)
+        :param str permission_group_code: (optional) Filter to a single group code.
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` (people roles)
             or ``ApiUser`` (script roles). Defaults to the caller's entity type.
         :returns: List of permission group summary dicts (``id``, ``code``,
             ``display_name``, ``entity_type``, ``parent_set_id``, ``updated_at``).
@@ -3902,9 +3902,9 @@ class Shotgun(object):
         ``actions`` (read, create, update, retire, delete) alongside the raw
         ``permissions`` hash.
 
-        :param str permission_group_code: Permission group code (required).
+        :param str permission_group_code: Permission group code.
         :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
-        :param str permission_rule_set_entity_type: Optional ``HumanUser`` or ``ApiUser``
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``
             scope for resolving the group.
         :returns: Dict with ``permission_group``, ``entity_type``, ``permissions``,
             and ``actions``.
@@ -3931,9 +3931,9 @@ class Shotgun(object):
         Each field entry includes ``see`` and ``update`` access. Fields the caller
         cannot see are omitted unless the caller has ``set_permissions``.
 
-        :param str permission_group_code: Permission group code (required).
+        :param str permission_group_code: Permission group code.
         :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
-        :param str permission_rule_set_entity_type: Optional ``HumanUser`` or ``ApiUser``
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``
             scope for resolving the group.
         :returns: Dict with ``permission_group``, ``entity_type``, and ``fields``.
         :rtype: dict
