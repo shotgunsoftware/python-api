@@ -104,6 +104,9 @@ The documentation for all of the methods you'll need in your scripts lives in he
     Shotgun.schema_read
     Shotgun.schema
     Shotgun.entity_types
+    Shotgun.schema_permission_group_read
+    Shotgun.schema_permission_entity_read
+    Shotgun.schema_permission_field_read
 
 .. rubric:: Custom Entity Configuration
 
@@ -191,7 +194,8 @@ Methods that relate to the activity stream and following of entities in Flow Pro
 Working with the Shotgun Schema
 ===============================
 
-Methods allow you to introspect and modify the Shotgun schema.
+Methods allow you to introspect and modify the Shotgun schema, and to read
+permission group configuration (entity- and field-level rules) without using the UI.
 
 .. automethod:: Shotgun.schema_entity_read
 .. automethod:: Shotgun.schema_field_read
@@ -201,12 +205,19 @@ Methods allow you to introspect and modify the Shotgun schema.
 .. automethod:: Shotgun.schema_read
 .. automethod:: Shotgun.schema
 .. automethod:: Shotgun.entity_types
+.. automethod:: Shotgun.schema_permission_group_read
+.. automethod:: Shotgun.schema_permission_entity_read
+.. automethod:: Shotgun.schema_permission_field_read
 
 Custom Entity Configuration
 ===========================
 
 Methods to read and configure Custom Entities at the site level. They require administrator
 privileges and a server running v8.91.0 or higher.
+
+Custom Entities can also have a plain text description, set with the ``description``
+parameter of :meth:`~shotgun_api3.Shotgun.custom_entity_configure`. The description is only
+available when the Custom Entity description feature is turned on for the site.
 
 .. automethod:: Shotgun.custom_entity_read
 .. automethod:: Shotgun.custom_entity_enable

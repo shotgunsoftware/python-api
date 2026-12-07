@@ -3861,6 +3861,92 @@ class Shotgun(object):
 
         return response.get("status") == "success"
 
+    def schema_permission_group_read(
+        self,
+        permission_group_code: Optional[str] = None,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        List permission groups the caller may inspect (read-only).
+
+        Callers without the ``set_permissions`` permission see only their own group;
+        administrators see all groups for the requested ``permission_rule_set_entity_type``.
+
+        :param str permission_group_code: (optional) Filter to a single group code.
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` (people roles)
+            or ``ApiUser`` (script roles). Defaults to the caller's entity type.
+        :returns: List of permission group summary dicts (``id``, ``code``,
+            ``display_name``, ``entity_type``, ``parent_set_id``, ``updated_at``).
+        :rtype: list
+        """
+        params: Dict[str, Any] = {}
+        if permission_group_code is not None:
+            params["permission_group_code"] = permission_group_code
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        if params:
+            return self._call_rpc("schema_permission_group_read", params)
+        return self._call_rpc("schema_permission_group_read", None)
+
+    def schema_permission_entity_read(
+        self,
+        permission_group_code: str,
+        entity_type: str,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Read entity-level permissions for one permission group and entity type.
+
+        Returns the same configuration as the Permissions UI, including normalized
+        ``actions`` (read, create, update, retire, delete) alongside the raw
+        ``permissions`` hash.
+
+        :param str permission_group_code: Permission group code.
+        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``
+            scope for resolving the group.
+        :returns: Dict with ``permission_group``, ``entity_type``, ``permissions``,
+            and ``actions``.
+        :rtype: dict
+        """
+        params: Dict[str, Any] = {
+            "permission_group_code": permission_group_code,
+            "type": entity_type,
+        }
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        return self._call_rpc("schema_permission_entity_read", params)
+
+    def schema_permission_field_read(
+        self,
+        permission_group_code: str,
+        entity_type: str,
+        permission_rule_set_entity_type: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Read field-level permissions for one permission group and entity type.
+
+        Each field entry includes ``see`` and ``update`` access. Fields the caller
+        cannot see are omitted unless the caller has ``set_permissions``.
+
+        :param str permission_group_code: Permission group code.
+        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).
+        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``
+            scope for resolving the group.
+        :returns: Dict with ``permission_group``, ``entity_type``, and ``fields``.
+        :rtype: dict
+        """
+        params: Dict[str, Any] = {
+            "permission_group_code": permission_group_code,
+            "type": entity_type,
+        }
+        if permission_rule_set_entity_type is not None:
+            params["permission_rule_set_entity_type"] = permission_rule_set_entity_type
+
+        return self._call_rpc("schema_permission_field_read", params)
+
     def custom_entity_read(self, entity_type: str) -> Dict[str, Any]:
         """
         Read the current configuration of a Custom Entity.
@@ -3876,7 +3962,9 @@ class Shotgun(object):
         :param str entity_type: The Custom Entity type to read, in its singular
             CamelCase form (e.g. ``"CustomEntity08"``). Required.
         :returns: The entity config snapshot dict with ``entity_type``, ``enabled``,
-            ``display_name``, and ``entity_config``.
+            ``display_name``, and ``entity_config``. It also includes ``description``
+            when the entity is enabled and the server has the Custom Entity
+            description feature turned on.
         :rtype: dict
         :raises shotgun_api3.ShotgunError: if the entity type is invalid (fault code 104).
         """
@@ -3924,9 +4012,11 @@ class Shotgun(object):
         entity_type: str,
         display_name: Optional[str] = None,
         entity_config: Optional[Dict[str, bool]] = None,
+        description: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Update an already-enabled Custom Entity's display name and/or feature flags.
+        Update an already-enabled Custom Entity's display name, feature flags
+        and/or description.
 
         Only the keys present in ``entity_config`` are mutated; omitted flags
         keep their current values.
@@ -3948,13 +4038,20 @@ class Shotgun(object):
             boolean values are passed through as-is. Recognized flags:
             ``enable_tasks``, ``enable_versions``, ``enable_publishes``,
             ``enable_detail_page``, ``include_in_search``, ``include_in_global_menu``.
+        :param str description: Optional plain text description of the entity, up
+            to 1000 Unicode characters. Line breaks are kept. An empty string
+            clears the description. Requires the Custom Entity description feature
+            to be turned on for the site. Otherwise the server rejects the key.
         :returns: The updated entity config snapshot dict with ``entity_type``,
-            ``enabled``, ``display_name``, and ``entity_config``.
+            ``enabled``, ``display_name``, and ``entity_config``. It also includes
+            ``description`` when the description feature is turned on.
         :rtype: dict
         :raises shotgun_api3.ShotgunError: if the entity type is invalid or not
-            yet enabled (fault code 104), or if ``display_name`` or
-            ``entity_config`` is invalid, such as a blank display name or an
-            unknown flag (fault code 103).
+            yet enabled (fault code 104), or if ``display_name``,
+            ``entity_config`` or ``description`` is invalid, such as a blank
+            display name, an unknown flag, a description that is too long or
+            contains control characters, or a description sent while the
+            feature is off (fault code 103).
         """
         self.server_caps.ensure_custom_entity_config_support()
 
@@ -3963,6 +4060,8 @@ class Shotgun(object):
             params["display_name"] = display_name
         if entity_config is not None:
             params["entity_config"] = entity_config
+        if description is not None:
+            params["description"] = description
 
         return self._call_rpc("custom_entity_configure", params)
 

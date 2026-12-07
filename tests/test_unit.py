@@ -1380,6 +1380,86 @@ class CustomEntityConfigTestBase(unittest.TestCase):
         )
 
 
+class TestShotgunSchemaPermissionRead(unittest.TestCase):
+    """Test case for permission group schema read methods."""
+
+    def setUp(self):
+        self.sg = api.Shotgun(
+            "http://server_path", "script_name", "api_key", connect=False
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_group_read_no_filters(self, call_rpc):
+        self.sg.schema_permission_group_read()
+        self.assertEqual("schema_permission_group_read", call_rpc.call_args[0][0])
+        self.assertIsNone(call_rpc.call_args[0][1])
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_group_read_with_permission_group_code(self, call_rpc):
+        self.sg.schema_permission_group_read(permission_group_code="artist")
+        self.assertEqual(
+            {"permission_group_code": "artist"},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_group_read_with_rule_set_entity_type(self, call_rpc):
+        self.sg.schema_permission_group_read(
+            permission_rule_set_entity_type="HumanUser",
+        )
+        self.assertEqual(
+            {"permission_rule_set_entity_type": "HumanUser"},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_entity_read(self, call_rpc):
+        self.sg.schema_permission_entity_read("artist", "Project")
+        self.assertEqual("schema_permission_entity_read", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {"permission_group_code": "artist", "type": "Project"},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_entity_read_with_rule_set_entity_type(self, call_rpc):
+        self.sg.schema_permission_entity_read(
+            "artist", "Project", permission_rule_set_entity_type="HumanUser"
+        )
+        self.assertEqual(
+            {
+                "permission_group_code": "artist",
+                "type": "Project",
+                "permission_rule_set_entity_type": "HumanUser",
+            },
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_field_read(self, call_rpc):
+        self.sg.schema_permission_field_read("artist", "Project")
+        self.assertEqual("schema_permission_field_read", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {"permission_group_code": "artist", "type": "Project"},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_permission_field_read_with_rule_set_entity_type(self, call_rpc):
+        self.sg.schema_permission_field_read(
+            "api_admin", "Shot", permission_rule_set_entity_type="ApiUser"
+        )
+        self.assertEqual("schema_permission_field_read", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {
+                "permission_group_code": "api_admin",
+                "type": "Shot",
+                "permission_rule_set_entity_type": "ApiUser",
+            },
+            call_rpc.call_args[0][1],
+        )
+
+
 class TestShotgunCustomEntityRead(CustomEntityConfigTestBase):
     """Test case for Shotgun.custom_entity_read"""
 
@@ -1434,6 +1514,25 @@ class TestShotgunCustomEntityConfigure(CustomEntityConfigTestBase):
         )
         self.assertEqual(
             {"entity_type": "CustomEntity08", "display_name": "", "entity_config": {}},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_description_sent_as_is(self, call_rpc):
+        """Line breaks and non-ASCII characters reach the server unchanged."""
+        description = "Spider work\nAraña 🕷️"
+        self.sg.custom_entity_configure("CustomEntity08", description=description)
+        self.assertEqual(
+            {"entity_type": "CustomEntity08", "description": description},
+            call_rpc.call_args[0][1],
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_empty_description_sent(self, call_rpc):
+        """An empty description clears it, so it must reach the server."""
+        self.sg.custom_entity_configure("CustomEntity08", description="")
+        self.assertEqual(
+            {"entity_type": "CustomEntity08", "description": ""},
             call_rpc.call_args[0][1],
         )
 
