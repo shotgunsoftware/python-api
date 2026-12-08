@@ -8,12 +8,13 @@ v3.11.0 (2026 Dec 9)
 =====================
 
 - Add custom entity configuration methods: ``custom_entity_read()``,
-  ``custom_entity_enable()``, ``custom_entity_configure()`` and
-  ``custom_entity_disable()``.
+  ``custom_entity_enable()``, ``custom_entity_disable()``, 
+  and ``custom_entity_configure()`` (which now accepts a description parameter).
 - Add ``schema_permission_group_read``, ``schema_permission_entity_read``, and
   ``schema_permission_field_read`` to read permission group configuration via API.
 - Documentation has been updated to reflect these additions.
 - Security fixes.
+- Update bundled certifi to version 2026.11.20.
 
 v3.10.5 (2026 Nov 4)
 =====================
