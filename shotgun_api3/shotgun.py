@@ -3831,8 +3831,10 @@ class Shotgun(object):
         :param list users: list of user subscriptions to assign.
             Each subscription must be a dictionary with the ``humanUserId`` and
             ``subscription`` fields.
-            The ``subscription`` is either ``None``, a single string, or an
-            array of strings with subscription information.
+            The ``subscription`` is either ``None`` or a single subscription
+            string (e.g. ``"standard"`` or ``"token_flex"``). Valid names
+            depend on the site's offerings. ``None`` removes the user's
+            subscriptions and disables the user.
 
         :returns: ``True`` if the request succeeded, ``False`` if otherwise.
         :rtype: bool
