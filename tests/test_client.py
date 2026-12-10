@@ -740,15 +740,27 @@ class TestShotgunClient(base.MockTestBase):
             "user_subscriptions_create", {"1": "not_for_resale", "2": None}
         )
 
-    def test_user_subscriptions_create_returns_true_when_accepted(self):
-        """user_subscriptions_create returns True when the server accepts the call"""
-        self._mock_http({"results": {"1": None}})
+    def test_user_subscriptions_create_returns_the_outcome_for_each_user(self):
+        """user_subscriptions_create returns the server's per-user outcomes as sent"""
+        # None means the user's subscription was assigned; a string is the
+        # server's error message for that user.
+        outcomes = {"1": None, "2": "Licensing server unavailable"}
+        self._mock_http({"results": outcomes})
 
         result = self.sg.user_subscriptions_create(
-            [{"humanUserId": 1, "subscription": "not_for_resale"}]
+            [
+                {"humanUserId": 1, "subscription": "not_for_resale"},
+                {"humanUserId": 2, "subscription": "not_for_resale"},
+            ]
         )
 
-        self.assertTrue(result, "an accepted call returns True")
+        self.assertEqual(outcomes, result, "per-user outcomes returned as sent")
+        self.assertIsNone(result["1"], "None marks the user that succeeded")
+        self.assertEqual(
+            "Licensing server unavailable",
+            result["2"],
+            "the failed user's error message reaches the caller",
+        )
 
 
 class TestShotgunClientInterface(base.MockTestBase):

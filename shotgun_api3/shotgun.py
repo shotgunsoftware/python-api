@@ -3810,21 +3810,21 @@ class Shotgun(object):
 
         return self._call_rpc("preferences_read", {"prefs": prefs})
 
-    def user_subscriptions_read(self) -> Dict[str, Union[str, List[str], None]]:
+    def user_subscriptions_read(self) -> Dict[str, Optional[str]]:
         """
         Get the user subscriptions.
 
         :returns: A dictionary of user subscriptions keyed by HumanUser id
-            (as a string). Each subscription is ``None``, a single string, or
-            an array of strings.
+            (as a string). Each subscription is either ``None`` or a single
+            subscription string (e.g. ``"standard"`` or ``"token_flex"``).
         :rtype: dict
         """
 
         return self._call_rpc("user_subscriptions_read", None)
 
     def user_subscriptions_create(
-        self, users: List[Dict[str, Union[str, List[str], None]]]
-    ) -> bool:
+        self, users: List[Dict[str, Union[int, str, None]]]
+    ) -> Dict[str, Optional[str]]:
         """
         Assign subscriptions to users.
 
@@ -3836,15 +3836,18 @@ class Shotgun(object):
             depend on the site's offerings. ``None`` removes the user's
             subscriptions and disables the user.
 
-        :returns: ``True`` if the request succeeded, ``False`` if otherwise.
-        :rtype: bool
+        :returns: A dictionary keyed by HumanUser id (as a string), with the
+            outcome for each user in the request. ``None`` means the
+            subscription was assigned. Any other value is the server's error
+            message for that user, so check every value: one user can fail
+            while the others succeed.
+        :rtype: dict
         """
 
         # The server expects each subscription keyed by its HumanUser id.
         params = {str(user["humanUserId"]): user["subscription"] for user in users}
-        response = self._call_rpc("user_subscriptions_create", params)
 
-        return isinstance(response, dict)
+        return self._call_rpc("user_subscriptions_create", params)
 
     def _build_opener(self, handler) -> urllib.request.OpenerDirector:
         """
