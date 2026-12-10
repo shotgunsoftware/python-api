@@ -23,6 +23,7 @@ setup(
     version="3.10.5",
     description="Flow Production Tracking Python API",
     long_description=readme,
+    long_description_content_type="text/markdown",
     author="Autodesk",
     author_email="https://www.autodesk.com/support",
     url="https://github.com/shotgunsoftware/python-api",
