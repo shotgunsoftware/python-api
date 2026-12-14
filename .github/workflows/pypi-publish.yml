@@ -1,5 +1,5 @@
-# Publishes shotgun-api3 to PyPI with trusted publishing (no stored token).
-# The tests run in Azure Pipelines; this workflow only builds and uploads.
+# Publishes shotgun-api3 to PyPI with trusted publishing.
+# This workflow only builds and uploads. Tests are still run in Azure Pipelines
 #
 # A v* tag builds the package, then uploads it after approval in the "pypi"
 # environment.
@@ -29,24 +29,14 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Check the tag and versions match
-        run: |
-          setup_version=$(sed -n 's/^ *version="\(.*\)",$/\1/p' setup.py)
-          api_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' shotgun_api3/shotgun.py)
-          echo "tag: $GITHUB_REF_NAME, setup.py: $setup_version, shotgun.py: $api_version"
-          test -n "$setup_version" && test "$setup_version" = "$api_version"
-          test "$GITHUB_REF_NAME" = "v$setup_version"
-
-      - name: Check the Azure Pipelines checks passed
+      - name: Check Azure Pipelines passed
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
-            --jq '.check_runs[] | select(.app.slug == "azure-pipelines")
-                  | "\(.status) \(.conclusion) \(.name)"' > checks.txt
-          cat checks.txt
-          test -s checks.txt || { echo "No Azure Pipelines checks on $GITHUB_SHA"; exit 1; }
-          ! grep -v -E '^completed (success|skipped|neutral) ' checks.txt
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-suites" --jq '
+            [.check_suites[] | select(.app.slug == "azure-pipelines")]
+            | length > 0 and all(.conclusion == "success")')
+          test "$passed" = true || { echo "Azure Pipelines has not passed on $GITHUB_SHA"; exit 1; }
 
       - name: Build
         run: |
@@ -54,19 +44,24 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
 
-      # Azure tests the source tree; this catches files missing from the wheel.
-      - name: Install and import the wheel
+      # Azure Pipeline tests the source code. This validates the wheel PyPI will get.
+      - name: Validate the release
         run: |
-          python -m venv "$RUNNER_TEMP/smoke"
-          "$RUNNER_TEMP/smoke/bin/pip" install dist/*.whl
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
           cd "$RUNNER_TEMP"
-          "$RUNNER_TEMP/smoke/bin/python" -c "
-          import os, shotgun_api3
-          assert shotgun_api3.__version__ == '${GITHUB_REF_NAME#v}', shotgun_api3.__version__
-          certs = shotgun_api3.Shotgun._get_certs_file(None)
-          assert os.path.isfile(certs), certs
-          print('OK', shotgun_api3.__file__)
-          "
+          venv/bin/python - "${GITHUB_REF_NAME#v}" <<'EOF'
+          import os
+          import sys
+          from importlib.metadata import version
+
+          import shotgun_api3
+
+          tag = sys.argv[1]
+          assert version("shotgun_api3") == tag, f"setup.py has {version('shotgun_api3')}, tag has {tag}"
+          assert shotgun_api3.__version__ == tag, f"shotgun.py has {shotgun_api3.__version__}, tag has {tag}"
+          assert os.path.isfile(shotgun_api3.Shotgun._get_certs_file(None)), "cacert.pem is missing"
+          EOF
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
