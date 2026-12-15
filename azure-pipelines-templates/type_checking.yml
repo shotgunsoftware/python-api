@@ -32,12 +32,32 @@ jobs:
     # Pinned: ubuntu-latest has no Python 3.9, which we still support SG-45286
     vmImage: 'ubuntu-24.04'
 
+  variables:
+  # Provides the app ID and private key of a GitHub App with no permission,
+  # used to authenticate the Python download below.
+  - group: github-app-ci-downloads
+
+  # Receives the GitHub App token. Empty by default, so the Python download
+  # stays anonymous when the token is not retrieved, e.g. for forks.
+  - name: tk_ci_github_token
+    value: ''
+
   steps:
+  # Python 3.9 is not on the image: it is downloaded from GitHub, where anonymous
+  # calls are limited per IP address. Pull requests from forks get no secrets.
+  - template: internal/github-app-token.yml@templates
+    parameters:
+      app_id: $(gh.app.ci-downloads.app.id)
+      private_key: $(gh.app.ci-downloads.app.private.key)
+      output_variable: tk_ci_github_token
+      condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+
   - task: UsePythonVersion@0
     inputs:
       versionSpec: 3.9
       addToPath: True
       architecture: 'x64'
+      githubToken: $(tk_ci_github_token)
 
   - script: |
       pip install --upgrade pip setuptools wheel
