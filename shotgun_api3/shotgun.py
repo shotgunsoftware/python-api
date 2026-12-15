@@ -2514,6 +2514,29 @@ class Shotgun(object):
 
         return self._call_rpc("schema_field_delete", params)
 
+    def schema_field_delete_permanent(
+        self, entity_type: str, field_name: str
+    ) -> Dict[str, str]:
+        """
+        Permanently delete a retired field from the entity type (destructive).
+
+        The field must already be retired (``schema_field_delete``).
+
+        >>> sg.schema_field_delete("Asset", "sg_temp_field")
+        True
+        >>> sg.schema_field_delete_permanent("Asset", "sg_temp_field")
+        {'entity_type': 'Asset', 'field_name': 'sg_temp_field'}
+
+        :param str entity_type: Entity type the field belongs to.
+        :param str field_name: Internal Shotgun name of the retired field.
+        :returns: Dict with ``entity_type`` and ``field_name`` when deletion succeeds.
+        :rtype: dict
+        """
+
+        params = {"type": entity_type, "field_name": field_name}
+
+        return self._call_rpc("schema_field_delete_permanent", params)
+
     def add_user_agent(self, agent: str) -> None:
         """
         Add agent to the user-agent header.

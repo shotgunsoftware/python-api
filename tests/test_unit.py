@@ -1380,6 +1380,26 @@ class CustomEntityConfigTestBase(unittest.TestCase):
         )
 
 
+class TestShotgunSchemaFieldDeletePermanent(unittest.TestCase):
+    """Test case for schema_field_delete_permanent."""
+
+    def setUp(self):
+        self.sg = api.Shotgun(
+            "http://server_path", "script_name", "api_key", connect=False
+        )
+
+    @mock.patch("shotgun_api3.Shotgun._call_rpc")
+    def test_schema_field_delete_permanent(self, call_rpc):
+        call_rpc.return_value = {"entity_type": "Shot", "field_name": "sg_temp"}
+        result = self.sg.schema_field_delete_permanent("Shot", "sg_temp")
+        self.assertEqual("schema_field_delete_permanent", call_rpc.call_args[0][0])
+        self.assertEqual(
+            {"type": "Shot", "field_name": "sg_temp"},
+            call_rpc.call_args[0][1],
+        )
+        self.assertEqual({"entity_type": "Shot", "field_name": "sg_temp"}, result)
+
+
 class TestShotgunSchemaPermissionRead(unittest.TestCase):
     """Test case for permission group schema read methods."""
 

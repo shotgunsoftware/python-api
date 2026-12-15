@@ -9,7 +9,8 @@ v3.11.0 (unreleased)
 
 - Add ``schema_permission_group_read``, ``schema_permission_entity_read``, and
   ``schema_permission_field_read`` to read permission group configuration via API.
-- Documentation has been updated to reflect this addition.
+- Add ``schema_field_delete_permanent`` to permanently delete a retired field via API.
+- Documentation has been updated to reflect these additions.
 
 v3.10.5 (2026 Nov 4)
 =====================
