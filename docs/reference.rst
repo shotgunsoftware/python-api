@@ -101,6 +101,7 @@ The documentation for all of the methods you'll need in your scripts lives in he
     Shotgun.schema_field_create
     Shotgun.schema_field_update
     Shotgun.schema_field_delete
+    Shotgun.schema_field_delete_permanent
     Shotgun.schema_read
     Shotgun.schema
     Shotgun.entity_types
@@ -202,6 +203,7 @@ permission group configuration (entity- and field-level rules) without using the
 .. automethod:: Shotgun.schema_field_create
 .. automethod:: Shotgun.schema_field_update
 .. automethod:: Shotgun.schema_field_delete
+.. automethod:: Shotgun.schema_field_delete_permanent
 .. automethod:: Shotgun.schema_read
 .. automethod:: Shotgun.schema
 .. automethod:: Shotgun.entity_types
