@@ -2514,7 +2514,9 @@ class Shotgun(object):
 
         return self._call_rpc("schema_field_delete", params)
 
-    def schema_field_delete_permanent(self, entity_type: str, field_name: str) -> Dict[str, str]:
+    def schema_field_delete_permanent(
+        self, entity_type: str, field_name: str
+    ) -> Dict[str, str]:
         """
         Permanently delete a retired field from the entity type (destructive).
 
