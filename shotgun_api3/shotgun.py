@@ -3826,40 +3826,44 @@ class Shotgun(object):
 
         return self._call_rpc("preferences_read", {"prefs": prefs})
 
-    def user_subscriptions_read(self) -> List:
+    def user_subscriptions_read(self) -> Dict[str, Optional[str]]:
         """
-        Get the list of user subscriptions.
+        Get the user subscriptions.
 
-        :returns: A list of user subscriptions where each subscription is a
-            dictionary containing the ``humanUserId`` and ``subscription``
-            fields.
-        :rtype: list
+        :returns: A dictionary of user subscriptions keyed by HumanUser id
+            (as a string). Each subscription is either ``None`` or a single
+            subscription string (e.g. ``"standard"`` or ``"token_flex"``).
+        :rtype: dict
         """
 
         return self._call_rpc("user_subscriptions_read", None)
 
     def user_subscriptions_create(
-        self, users: List[Dict[str, Union[str, List[str], None]]]
-    ) -> bool:
+        self, users: List[Dict[str, Union[int, str, None]]]
+    ) -> Dict[str, Optional[str]]:
         """
         Assign subscriptions to users.
 
         :param list users: list of user subscriptions to assign.
             Each subscription must be a dictionary with the ``humanUserId`` and
             ``subscription`` fields.
-            The ``subscription`` is either ``None``, a single string, or an
-            array of strings with subscription information.
+            The ``subscription`` is either ``None`` or a single subscription
+            string (e.g. ``"standard"`` or ``"token_flex"``). Valid names
+            depend on the site's offerings. ``None`` removes the user's
+            subscriptions and disables the user.
 
-        :returns: ``True`` if the request succedeed, ``False`` if otherwise.
-        :rtype: bool
+        :returns: A dictionary keyed by HumanUser id (as a string), with the
+            outcome for each user in the request. ``None`` means the
+            subscription was assigned. Any other value is the server's error
+            message for that user, so check every value: one user can fail
+            while the others succeed.
+        :rtype: dict
         """
 
-        response = self._call_rpc("user_subscriptions_create", {"users": users})
+        # The server expects each subscription keyed by its HumanUser id.
+        params = {str(user["humanUserId"]): user["subscription"] for user in users}
 
-        if not isinstance(response, dict):
-            return False
-
-        return response.get("status") == "success"
+        return self._call_rpc("user_subscriptions_create", params)
 
     def schema_permission_group_read(
         self,

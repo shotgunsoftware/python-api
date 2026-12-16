@@ -715,6 +715,53 @@ class TestShotgunClient(base.MockTestBase):
         self._mock_http(resp, headers={"content-type": "text/plain"})
         self.assertRaises(RuntimeError, self.sg._build_thumb_url, "FakeAsset", 456)
 
+    def test_user_subscriptions_read_returns_subscriptions_keyed_by_user_id(self):
+        """user_subscriptions_read returns the server's subscriptions keyed by user id"""
+        subscriptions = {"1": "not_for_resale", "2": None}
+        self._mock_http({"results": subscriptions})
+
+        result = self.sg.user_subscriptions_read()
+
+        self._assert_http_method("user_subscriptions_read", None)
+        self.assertEqual(subscriptions, result, "subscriptions returned as sent")
+
+    def test_user_subscriptions_create_sends_subscriptions_keyed_by_user_id(self):
+        """user_subscriptions_create sends each subscription under its user id"""
+        self._mock_http({"results": {"1": None, "2": None}})
+
+        self.sg.user_subscriptions_create(
+            [
+                {"humanUserId": 1, "subscription": "not_for_resale"},
+                {"humanUserId": 2, "subscription": None},
+            ]
+        )
+
+        self._assert_http_method(
+            "user_subscriptions_create", {"1": "not_for_resale", "2": None}
+        )
+
+    def test_user_subscriptions_create_returns_the_outcome_for_each_user(self):
+        """user_subscriptions_create returns the server's per-user outcomes as sent"""
+        # None means the user's subscription was assigned; a string is the
+        # server's error message for that user.
+        outcomes = {"1": None, "2": "Licensing server unavailable"}
+        self._mock_http({"results": outcomes})
+
+        result = self.sg.user_subscriptions_create(
+            [
+                {"humanUserId": 1, "subscription": "not_for_resale"},
+                {"humanUserId": 2, "subscription": "not_for_resale"},
+            ]
+        )
+
+        self.assertEqual(outcomes, result, "per-user outcomes returned as sent")
+        self.assertIsNone(result["1"], "None marks the user that succeeded")
+        self.assertEqual(
+            "Licensing server unavailable",
+            result["2"],
+            "the failed user's error message reaches the caller",
+        )
+
 
 class TestShotgunClientInterface(base.MockTestBase):
     """Tests expected interface for shotgun module and client"""
