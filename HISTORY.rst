@@ -4,7 +4,7 @@ Flow Production Tracking Python API Changelog
 
 Here you can see the full list of changes between each Python API release.
 
-v3.11.0 (2026 Dec 9)
+v3.11.0 (2026 Dec 16)
 =====================
 
 - Add custom entity configuration methods: ``custom_entity_read()``,
