@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>API Reference &mdash; python-api v3.10.4 documentation</title>
+  <title>API Reference &mdash; python-api v3.11.0 documentation</title>
       <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
       <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
       <link rel="stylesheet" href="_static/graphviz.css" type="text/css" />
@@ -133,6 +133,16 @@
 <li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_read"><code class="docutils literal notranslate"><span class="pre">Shotgun.schema_read()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema"><code class="docutils literal notranslate"><span class="pre">Shotgun.schema()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.entity_types"><code class="docutils literal notranslate"><span class="pre">Shotgun.entity_types()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_group_read"><code class="docutils literal notranslate"><span class="pre">Shotgun.schema_permission_group_read()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_entity_read"><code class="docutils literal notranslate"><span class="pre">Shotgun.schema_permission_entity_read()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_field_read"><code class="docutils literal notranslate"><span class="pre">Shotgun.schema_permission_field_read()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#custom-entity-configuration">Custom Entity Configuration</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_read"><code class="docutils literal notranslate"><span class="pre">Shotgun.custom_entity_read()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_enable"><code class="docutils literal notranslate"><span class="pre">Shotgun.custom_entity_enable()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_configure"><code class="docutils literal notranslate"><span class="pre">Shotgun.custom_entity_configure()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_disable"><code class="docutils literal notranslate"><span class="pre">Shotgun.custom_entity_disable()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -255,7 +265,7 @@
                              text-decoration: underline; }
     </style>
 
-    <b>python-api</b> v3.10.4.<br>
+    <b>python-api</b> v3.11.0.<br>
     
     For more information, please visit
     <a class=custom_post_menu href='https://help.autodesk.com/view/SGDEV/ENU/'>The Flow Production Tracking developer portal.</a>.
@@ -567,6 +577,32 @@ The documentation for all of the methods you’ll need in your scripts lives in 
 <p><span class="versionmodified deprecated">Deprecated since version 3.0.0.</span></p>
 </div>
 </p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_group_read" title="shotgun_api3.shotgun.Shotgun.schema_permission_group_read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.schema_permission_group_read</span></code></a></p></td>
+<td><p>List permission groups the caller may inspect (read-only).</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_entity_read" title="shotgun_api3.shotgun.Shotgun.schema_permission_entity_read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.schema_permission_entity_read</span></code></a></p></td>
+<td><p>Read entity-level permissions for one permission group and entity type.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.schema_permission_field_read" title="shotgun_api3.shotgun.Shotgun.schema_permission_field_read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.schema_permission_field_read</span></code></a></p></td>
+<td><p>Read field-level permissions for one permission group and entity type.</p></td>
+</tr>
+</tbody>
+</table>
+<p class="rubric">Custom Entity Configuration</p>
+<table class="autosummary longtable docutils align-default">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_read" title="shotgun_api3.shotgun.Shotgun.custom_entity_read"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.custom_entity_read</span></code></a></p></td>
+<td><p>Read the current configuration of a Custom Entity.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_enable" title="shotgun_api3.shotgun.Shotgun.custom_entity_enable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.custom_entity_enable</span></code></a></p></td>
+<td><p>Enable a Custom Entity.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_configure" title="shotgun_api3.shotgun.Shotgun.custom_entity_configure"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.custom_entity_configure</span></code></a></p></td>
+<td><p>Update an already-enabled Custom Entity's display name, feature flags and/or description.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_disable" title="shotgun_api3.shotgun.Shotgun.custom_entity_disable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Shotgun.custom_entity_disable</span></code></a></p></td>
+<td><p>Disable a Custom Entity, clearing its feature flags.</p></td>
 </tr>
 </tbody>
 </table>
@@ -2184,7 +2220,8 @@ passed in.</p>
 </section>
 <section id="working-with-the-shotgun-schema">
 <h3>Working with the Shotgun Schema<a class="headerlink" href="#working-with-the-shotgun-schema" title="Permalink to this heading"></a></h3>
-<p>Methods allow you to introspect and modify the Shotgun schema.</p>
+<p>Methods allow you to introspect and modify the Shotgun schema, and to read
+permission group configuration (entity- and field-level rules) without using the UI.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.schema_entity_read">
 <span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">schema_entity_read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">project_entity</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">BaseEntity</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.schema_entity_read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.schema_entity_read" title="Permalink to this definition"></a></dt>
@@ -2491,6 +2528,261 @@ types. Properties that are <code class="docutils literal notranslate"><span clas
 <dd><div class="deprecated">
 <p><span class="versionmodified deprecated">Deprecated since version 3.0.0: </span>Use <code class="xref py py-meth docutils literal notranslate"><span class="pre">schema_entity_read()</span></code> instead.</p>
 </div>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.schema_permission_group_read">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">schema_permission_group_read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">permission_group_code</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permission_rule_set_entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.List" title="(in Python v3.9)"><span class="pre">List</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.schema_permission_group_read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.schema_permission_group_read" title="Permalink to this definition"></a></dt>
+<dd><p>List permission groups the caller may inspect (read-only).</p>
+<p>Callers without the <code class="docutils literal notranslate"><span class="pre">set_permissions</span></code> permission see only their own group;
+administrators see all groups for the requested <code class="docutils literal notranslate"><span class="pre">permission_rule_set_entity_type</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>permission_group_code</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – (optional) Filter to a single group code.</p></li>
+<li><p><strong>permission_rule_set_entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – (optional) <code class="docutils literal notranslate"><span class="pre">HumanUser</span></code> (people roles)
+or <code class="docutils literal notranslate"><span class="pre">ApiUser</span></code> (script roles). Defaults to the caller’s entity type.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>List of permission group summary dicts (<code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">code</span></code>,
+<code class="docutils literal notranslate"><span class="pre">display_name</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>, <code class="docutils literal notranslate"><span class="pre">parent_set_id</span></code>, <code class="docutils literal notranslate"><span class="pre">updated_at</span></code>).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#list" title="(in Python v3.9)">list</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.schema_permission_entity_read">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">schema_permission_entity_read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">permission_group_code</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">permission_rule_set_entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.schema_permission_entity_read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.schema_permission_entity_read" title="Permalink to this definition"></a></dt>
+<dd><p>Read entity-level permissions for one permission group and entity type.</p>
+<p>Returns the same configuration as the Permissions UI, including normalized
+<code class="docutils literal notranslate"><span class="pre">actions</span></code> (read, create, update, retire, delete) alongside the raw
+<code class="docutils literal notranslate"><span class="pre">permissions</span></code> hash.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>permission_group_code</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Permission group code.</p></li>
+<li><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Entity type name (e.g. <code class="docutils literal notranslate"><span class="pre">Project</span></code>, <code class="docutils literal notranslate"><span class="pre">Shot</span></code>).</p></li>
+<li><p><strong>permission_rule_set_entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – (optional) <code class="docutils literal notranslate"><span class="pre">HumanUser</span></code> or <code class="docutils literal notranslate"><span class="pre">ApiUser</span></code>
+scope for resolving the group.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Dict with <code class="docutils literal notranslate"><span class="pre">permission_group</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>, <code class="docutils literal notranslate"><span class="pre">permissions</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">actions</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.schema_permission_field_read">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">schema_permission_field_read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">permission_group_code</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">permission_rule_set_entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.schema_permission_field_read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.schema_permission_field_read" title="Permalink to this definition"></a></dt>
+<dd><p>Read field-level permissions for one permission group and entity type.</p>
+<p>Each field entry includes <code class="docutils literal notranslate"><span class="pre">see</span></code> and <code class="docutils literal notranslate"><span class="pre">update</span></code> access. Fields the caller
+cannot see are omitted unless the caller has <code class="docutils literal notranslate"><span class="pre">set_permissions</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>permission_group_code</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Permission group code.</p></li>
+<li><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Entity type name (e.g. <code class="docutils literal notranslate"><span class="pre">Project</span></code>, <code class="docutils literal notranslate"><span class="pre">Shot</span></code>).</p></li>
+<li><p><strong>permission_rule_set_entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – (optional) <code class="docutils literal notranslate"><span class="pre">HumanUser</span></code> or <code class="docutils literal notranslate"><span class="pre">ApiUser</span></code>
+scope for resolving the group.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Dict with <code class="docutils literal notranslate"><span class="pre">permission_group</span></code>, <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>, and <code class="docutils literal notranslate"><span class="pre">fields</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="custom-entity-configuration">
+<h3>Custom Entity Configuration<a class="headerlink" href="#custom-entity-configuration" title="Permalink to this heading"></a></h3>
+<p>Methods to read and configure Custom Entities at the site level. They require administrator
+privileges and a server running v8.91.0 or higher.</p>
+<p>Custom Entities can also have a plain text description, set with the <code class="docutils literal notranslate"><span class="pre">description</span></code>
+parameter of <code class="xref py py-meth docutils literal notranslate"><span class="pre">custom_entity_configure()</span></code>. The description is only
+available when the Custom Entity description feature is turned on for the site.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.custom_entity_read">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">custom_entity_read</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.custom_entity_read"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.custom_entity_read" title="Permalink to this definition"></a></dt>
+<dd><p>Read the current configuration of a Custom Entity.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sg</span><span class="o">.</span><span class="n">custom_entity_read</span><span class="p">(</span><span class="s2">"CustomEntity08"</span><span class="p">)</span>
+<span class="go">{</span>
+<span class="go">    "entity_type": "CustomEntity08",</span>
+<span class="go">    "enabled": True,</span>
+<span class="go">    "display_name": "My Shots",</span>
+<span class="go">    "entity_config": {"enable_tasks": True, ...}</span>
+<span class="go">}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – The Custom Entity type to read, in its singular
+CamelCase form (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;CustomEntity08&quot;</span></code>). Required.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The entity config snapshot dict with <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>, <code class="docutils literal notranslate"><span class="pre">enabled</span></code>,
+<code class="docutils literal notranslate"><span class="pre">display_name</span></code>, and <code class="docutils literal notranslate"><span class="pre">entity_config</span></code>. It also includes <code class="docutils literal notranslate"><span class="pre">description</span></code>
+when the entity is enabled and the server has the Custom Entity
+description feature turned on.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#shotgun_api3.ShotgunError" title="shotgun_api3.ShotgunError"><strong>shotgun_api3.ShotgunError</strong></a> – if the entity type is invalid (fault code 104).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.custom_entity_enable">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">custom_entity_enable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.custom_entity_enable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.custom_entity_enable" title="Permalink to this definition"></a></dt>
+<dd><p>Enable a Custom Entity.</p>
+<p>This call is idempotent: if the entity is already enabled the current
+snapshot is returned without error. To set the display name or feature
+flags use <a class="reference internal" href="#shotgun_api3.shotgun.Shotgun.custom_entity_configure" title="shotgun_api3.shotgun.Shotgun.custom_entity_configure"><code class="xref py py-meth docutils literal notranslate"><span class="pre">custom_entity_configure()</span></code></a> after enabling.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sg</span><span class="o">.</span><span class="n">custom_entity_enable</span><span class="p">(</span><span class="s2">"CustomEntity08"</span><span class="p">)</span>
+<span class="go">{</span>
+<span class="go">    "entity_type": "CustomEntity08",</span>
+<span class="go">    "enabled": True,</span>
+<span class="go">    "display_name": "Custom Entity08",</span>
+<span class="go">    "entity_config": {</span>
+<span class="go">        "enable_tasks": False,</span>
+<span class="go">        "enable_versions": False,</span>
+<span class="go">        "enable_publishes": False,</span>
+<span class="go">        "enable_detail_page": True,</span>
+<span class="go">        "include_in_search": False,</span>
+<span class="go">        "include_in_global_menu": True,</span>
+<span class="go">    }</span>
+<span class="go">}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – The Custom Entity type to enable, in its singular
+CamelCase form (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;CustomEntity08&quot;</span></code>). Required.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The entity config snapshot dict with <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>, <code class="docutils literal notranslate"><span class="pre">enabled</span></code>,
+<code class="docutils literal notranslate"><span class="pre">display_name</span></code>, and <code class="docutils literal notranslate"><span class="pre">entity_config</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#shotgun_api3.ShotgunError" title="shotgun_api3.ShotgunError"><strong>shotgun_api3.ShotgunError</strong></a> – if the entity type is invalid
+(fault code 104).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.custom_entity_configure">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">custom_entity_configure</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">display_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">entity_config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/functions.html#bool" title="(in Python v3.9)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/constants.html#None" title="(in Python v3.9)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.custom_entity_configure"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.custom_entity_configure" title="Permalink to this definition"></a></dt>
+<dd><p>Update an already-enabled Custom Entity’s display name, feature flags
+and/or description.</p>
+<p>Only the keys present in <code class="docutils literal notranslate"><span class="pre">entity_config</span></code> are mutated; omitted flags
+keep their current values.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sg</span><span class="o">.</span><span class="n">custom_entity_configure</span><span class="p">(</span><span class="s2">"CustomEntity08"</span><span class="p">,</span> <span class="n">display_name</span><span class="o">=</span><span class="s2">"Episode"</span><span class="p">)</span>
+<span class="go">{</span>
+<span class="go">    "entity_type": "CustomEntity08",</span>
+<span class="go">    "enabled": True,</span>
+<span class="go">    "display_name": "Episode",</span>
+<span class="go">    "entity_config": {...}</span>
+<span class="go">}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – The Custom Entity type to configure, in its singular
+CamelCase form (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;CustomEntity08&quot;</span></code>). The entity must already be
+enabled. Required.</p></li>
+<li><p><strong>display_name</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Optional new display name for the entity.</p></li>
+<li><p><strong>entity_config</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)"><em>dict</em></a>) – Optional dict of feature flag booleans. Only the
+flags present are mutated; omitted flags are left unchanged. Keys and
+boolean values are passed through as-is. Recognized flags:
+<code class="docutils literal notranslate"><span class="pre">enable_tasks</span></code>, <code class="docutils literal notranslate"><span class="pre">enable_versions</span></code>, <code class="docutils literal notranslate"><span class="pre">enable_publishes</span></code>,
+<code class="docutils literal notranslate"><span class="pre">enable_detail_page</span></code>, <code class="docutils literal notranslate"><span class="pre">include_in_search</span></code>, <code class="docutils literal notranslate"><span class="pre">include_in_global_menu</span></code>.</p></li>
+<li><p><strong>description</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – Optional plain text description of the entity, up
+to 1000 Unicode characters. Line breaks are kept. An empty string
+clears the description. Requires the Custom Entity description feature
+to be turned on for the site. Otherwise the server rejects the key.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The updated entity config snapshot dict with <code class="docutils literal notranslate"><span class="pre">entity_type</span></code>,
+<code class="docutils literal notranslate"><span class="pre">enabled</span></code>, <code class="docutils literal notranslate"><span class="pre">display_name</span></code>, and <code class="docutils literal notranslate"><span class="pre">entity_config</span></code>. It also includes
+<code class="docutils literal notranslate"><span class="pre">description</span></code> when the description feature is turned on.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#shotgun_api3.ShotgunError" title="shotgun_api3.ShotgunError"><strong>shotgun_api3.ShotgunError</strong></a> – if the entity type is invalid or not
+yet enabled (fault code 104), or if <code class="docutils literal notranslate"><span class="pre">display_name</span></code>,
+<code class="docutils literal notranslate"><span class="pre">entity_config</span></code> or <code class="docutils literal notranslate"><span class="pre">description</span></code> is invalid, such as a blank
+display name, an unknown flag, a description that is too long or
+contains control characters, or a description sent while the
+feature is off (fault code 103).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="shotgun_api3.shotgun.Shotgun.custom_entity_disable">
+<span class="sig-prename descclassname"><span class="pre">Shotgun.</span></span><span class="sig-name descname"><span class="pre">custom_entity_disable</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">entity_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">force</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.9/library/functions.html#bool" title="(in Python v3.9)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Dict" title="(in Python v3.9)"><span class="pre">Dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3.9/library/typing.html#typing.Any" title="(in Python v3.9)"><span class="pre">Any</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/shotgun_api3/shotgun.html#Shotgun.custom_entity_disable"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#shotgun_api3.shotgun.Shotgun.custom_entity_disable" title="Permalink to this definition"></a></dt>
+<dd><p>Disable a Custom Entity, clearing its feature flags.</p>
+<p>This call is idempotent: if the entity is already disabled the current
+snapshot is returned without error and the record guard is not checked.</p>
+<p>Disabling a Custom Entity that has existing records does <strong>not</strong> delete the
+data, but it does make the data inaccessible: the records will not appear in
+the UI, will not be returned via the API, and any fields on other entities
+that link to it become broken references. Because this is destructive in
+effect, the server refuses to disable an entity that still has records unless
+<code class="docutils literal notranslate"><span class="pre">force</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>, and the error reports how many records were found.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">sg</span><span class="o">.</span><span class="n">custom_entity_disable</span><span class="p">(</span><span class="s2">"CustomEntity08"</span><span class="p">)</span>
+<span class="go">{</span>
+<span class="go">    "entity_type": "CustomEntity08",</span>
+<span class="go">    "enabled": False,</span>
+<span class="go">    "display_name": "My Shots"</span>
+<span class="go">}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>entity_type</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#str" title="(in Python v3.9)"><em>str</em></a>) – The Custom Entity type to disable, in its singular
+CamelCase form (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;CustomEntity08&quot;</span></code>). Required.</p></li>
+<li><p><strong>force</strong> (<a class="reference external" href="https://docs.python.org/3.9/library/functions.html#bool" title="(in Python v3.9)"><em>bool</em></a>) – Disable the entity even if it still has active records.
+Defaults to <code class="docutils literal notranslate"><span class="pre">False</span></code>, which makes the call fail rather than render
+existing data unreachable. Only a literal <code class="docutils literal notranslate"><span class="pre">True</span></code> is accepted; any
+other truthy value is treated as <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The entity config snapshot dict with <code class="docutils literal notranslate"><span class="pre">enabled</span></code> set to <code class="docutils literal notranslate"><span class="pre">False</span></code>.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3.9/library/stdtypes.html#dict" title="(in Python v3.9)">dict</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#shotgun_api3.ShotgunError" title="shotgun_api3.ShotgunError"><strong>shotgun_api3.ShotgunError</strong></a> – if the entity type is invalid
+(fault code 104), or if the entity has active records and <code class="docutils literal notranslate"><span class="pre">force</span></code>
+was not set (fault code 104).</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>

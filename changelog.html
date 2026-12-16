@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="generator" content="Docutils 0.18.1: http://docutils.sourceforge.net/" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Flow Production Tracking Python API Changelog &mdash; python-api v3.10.4 documentation</title>
+  <title>Flow Production Tracking Python API Changelog &mdash; python-api v3.11.0 documentation</title>
       <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
       <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
       <link rel="stylesheet" href="_static/graphviz.css" type="text/css" />
@@ -67,6 +67,8 @@
 <li class="toctree-l2"><a class="reference internal" href="advanced/packaging.html">Packaging an application with py2app (or py2exe)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="advanced/iron_python.html">IronPython</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Flow Production Tracking Python API Changelog</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#v3-11-0-2026-dec-16">v3.11.0 (2026 Dec 16)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#v3-10-5-2026-nov-4">v3.10.5 (2026 Nov 4)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v3-10-4-2026-oct-23">v3.10.4 (2026 Oct 23)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v3-10-3-2026-jul-20">v3.10.3 (2026 Jul 20)</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#v3-10-2-2026-jun-26">v3.10.2 (2026 Jun 26)</a></li>
@@ -181,7 +183,7 @@
                              text-decoration: underline; }
     </style>
 
-    <b>python-api</b> v3.10.4.<br>
+    <b>python-api</b> v3.11.0.<br>
     
     For more information, please visit
     <a class=custom_post_menu href='https://help.autodesk.com/view/SGDEV/ENU/'>The Flow Production Tracking developer portal.</a>.
@@ -225,6 +227,25 @@
   <section id="flow-production-tracking-python-api-changelog">
 <h1>Flow Production Tracking Python API Changelog<a class="headerlink" href="#flow-production-tracking-python-api-changelog" title="Permalink to this heading"></a></h1>
 <p>Here you can see the full list of changes between each Python API release.</p>
+<section id="v3-11-0-2026-dec-16">
+<h2>v3.11.0 (2026 Dec 16)<a class="headerlink" href="#v3-11-0-2026-dec-16" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p>Add custom entity configuration methods: <code class="docutils literal notranslate"><span class="pre">custom_entity_read()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">custom_entity_enable()</span></code>, <code class="docutils literal notranslate"><span class="pre">custom_entity_disable()</span></code>,
+and <code class="docutils literal notranslate"><span class="pre">custom_entity_configure()</span></code> (which now accepts a description parameter).</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">schema_permission_group_read</span></code>, <code class="docutils literal notranslate"><span class="pre">schema_permission_entity_read</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">schema_permission_field_read</span></code> to read permission group configuration via API.</p></li>
+<li><p>Documentation has been updated to reflect these additions.</p></li>
+<li><p>Security fixes.</p></li>
+<li><p>Update bundled certifi to version 2026.11.20.</p></li>
+</ul>
+</section>
+<section id="v3-10-5-2026-nov-4">
+<h2>v3.10.5 (2026 Nov 4)<a class="headerlink" href="#v3-10-5-2026-nov-4" title="Permalink to this heading"></a></h2>
+<ul class="simple">
+<li><p>Align package metadata with the v3.10.4 release. (No code changes)</p></li>
+</ul>
+</section>
 <section id="v3-10-4-2026-oct-23">
 <h2>v3.10.4 (2026 Oct 23)<a class="headerlink" href="#v3-10-4-2026-oct-23" title="Permalink to this heading"></a></h2>
 <ul class="simple">

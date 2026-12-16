@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>shotgun_api3.shotgun &mdash; python-api v3.10.4 documentation</title>
+  <title>shotgun_api3.shotgun &mdash; python-api v3.11.0 documentation</title>
       <link rel="stylesheet" href="../../_static/pygments.css" type="text/css" />
       <link rel="stylesheet" href="../../_static/css/theme.css" type="text/css" />
       <link rel="stylesheet" href="../../_static/graphviz.css" type="text/css" />
@@ -83,7 +83,7 @@
                              text-decoration: underline; }
     </style>
 
-    <b>python-api</b> v3.10.4.<br>
+    <b>python-api</b> v3.11.0.<br>
     
     For more information, please visit
     <a class=custom_post_menu href='https://help.autodesk.com/view/SGDEV/ENU/'>The Flow Production Tracking developer portal.</a>.
@@ -170,6 +170,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">shutil</span>  <span class="c1"># used for attachment download</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>  <span class="c1"># used to configure TCP keepalive</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">ssl</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">stat</span>  <span class="c1"># used for attachment upload</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
@@ -195,7 +196,14 @@
 <span class="c1"># to be exposed as part of the API.</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">xmlrpc.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">Error</span><span class="p">,</span> <span class="n">ProtocolError</span><span class="p">,</span> <span class="n">ResponseError</span>  <span class="c1"># noqa</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">.lib.httplib2</span><span class="w"> </span><span class="kn">import</span> <span class="n">Http</span><span class="p">,</span> <span class="n">ProxyInfo</span><span class="p">,</span> <span class="n">socks</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.lib.httplib2</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DEFAULT_MAX_REDIRECTS</span><span class="p">,</span>
+    <span class="n">Http</span><span class="p">,</span>
+    <span class="n">HTTPConnectionWithTimeout</span><span class="p">,</span>
+    <span class="n">HTTPSConnectionWithTimeout</span><span class="p">,</span>
+    <span class="n">ProxyInfo</span><span class="p">,</span>
+    <span class="n">socks</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.lib.sgtimezone</span><span class="w"> </span><span class="kn">import</span> <span class="n">SgTimezone</span>
 
 <span class="n">LOG</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="s2">"shotgun_api3"</span><span class="p">)</span>
@@ -220,7 +228,7 @@
 
 <span class="c1"># ----------------------------------------------------------------------------</span>
 <span class="c1"># Version</span>
-<span class="n">__version__</span> <span class="o">=</span> <span class="s2">"3.10.3"</span>
+<span class="n">__version__</span> <span class="o">=</span> <span class="s2">"3.11.0"</span>
 
 
 <span class="c1"># ----------------------------------------------------------------------------</span>
@@ -248,6 +256,146 @@
     <span class="k">class</span><span class="w"> </span><span class="nc">BaseEntity</span><span class="p">(</span><span class="n">TypedDict</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
         <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
         <span class="nb">type</span><span class="p">:</span> <span class="nb">str</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------------</span>
+<span class="c1"># Connection keepalive</span>
+
+<span class="c1"># Enable OS-level TCP keepalive so the kernel can notice a peer that has gone</span>
+<span class="c1"># away silently -- a NAT, firewall or load balancer dropping an idle session</span>
+<span class="c1"># without sending FIN or RST -- instead of leaving a dead socket in httplib2's</span>
+<span class="c1"># connection cache. The values below aim to detect such a drop within roughly a</span>
+<span class="c1"># minute of idling.</span>
+<span class="c1">#</span>
+<span class="c1"># Keepalive is best effort only: the probe timers are not adjustable on every</span>
+<span class="c1"># platform, and probes do not run while data is still unacknowledged. It</span>
+<span class="c1"># complements rather than replaces _Config.max_connection_idle_secs.</span>
+<span class="n">KEEPALIVE_IDLE_SECS</span> <span class="o">=</span> <span class="mi">30</span>
+<span class="n">KEEPALIVE_INTERVAL_SECS</span> <span class="o">=</span> <span class="mi">10</span>
+<span class="n">KEEPALIVE_PROBE_COUNT</span> <span class="o">=</span> <span class="mi">3</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_set_socket_keepalive</span><span class="p">(</span><span class="n">sock</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Best-effort enabling of TCP keepalive on an already connected socket.</span>
+
+<span class="sd">    :param sock: Connected socket, or SSL-wrapped socket, to configure.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">sock</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">SOL_SOCKET</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">SO_KEEPALIVE</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="c1"># Nothing further to tune if the socket rejects keepalive outright.</span>
+        <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unable to enable TCP keepalive on socket."</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="c1"># Windows exposes the timers through an ioctl rather than socket options.</span>
+    <span class="c1"># Read via getattr so this branch stays reachable in tests on any platform.</span>
+    <span class="n">keepalive_vals</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="s2">"SIO_KEEPALIVE_VALS"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">keepalive_vals</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">sock</span><span class="p">,</span> <span class="s2">"ioctl"</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">sock</span><span class="o">.</span><span class="n">ioctl</span><span class="p">(</span>
+                <span class="n">keepalive_vals</span><span class="p">,</span>
+                <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">KEEPALIVE_IDLE_SECS</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">KEEPALIVE_INTERVAL_SECS</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unable to tune TCP keepalive timers."</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="c1"># TCP_KEEPIDLE is the idle timer on Linux, TCP_KEEPALIVE on macOS; only one</span>
+    <span class="c1"># of them exists on most platforms, and neither exists on some.</span>
+    <span class="k">for</span> <span class="n">option_name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span>
+        <span class="p">(</span><span class="s2">"TCP_KEEPIDLE"</span><span class="p">,</span> <span class="n">KEEPALIVE_IDLE_SECS</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"TCP_KEEPALIVE"</span><span class="p">,</span> <span class="n">KEEPALIVE_IDLE_SECS</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"TCP_KEEPINTVL"</span><span class="p">,</span> <span class="n">KEEPALIVE_INTERVAL_SECS</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"TCP_KEEPCNT"</span><span class="p">,</span> <span class="n">KEEPALIVE_PROBE_COUNT</span><span class="p">),</span>
+    <span class="p">):</span>
+        <span class="n">option</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">socket</span><span class="p">,</span> <span class="n">option_name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">option</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">sock</span><span class="o">.</span><span class="n">setsockopt</span><span class="p">(</span><span class="n">socket</span><span class="o">.</span><span class="n">IPPROTO_TCP</span><span class="p">,</span> <span class="n">option</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+            <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Unable to set </span><span class="si">%s</span><span class="s2"> on socket."</span> <span class="o">%</span> <span class="n">option_name</span><span class="p">,</span> <span class="n">exc_info</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_KeepaliveConnectionMixin</span><span class="p">(</span><span class="n">http</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">HTTPConnection</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Mixin that enables TCP keepalive once the connection is established.</span>
+
+<span class="sd">    Must be listed before the httplib2 connection class so that this</span>
+<span class="sd">    ``connect()`` runs and delegates to the real one. ``self.sock`` is the</span>
+<span class="sd">    SSL-wrapped socket for HTTPS, which delegates ``setsockopt`` to the socket</span>
+<span class="sd">    underneath.</span>
+
+<span class="sd">    Derives from ``http.client.HTTPConnection``, the common base of both</span>
+<span class="sd">    httplib2 connection classes, so that ``super().connect()`` resolves for type</span>
+<span class="sd">    checkers. It is never instantiated on its own.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+        <span class="n">_set_socket_keepalive</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sock</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">KeepaliveHTTPConnection</span><span class="p">(</span><span class="n">_KeepaliveConnectionMixin</span><span class="p">,</span> <span class="n">HTTPConnectionWithTimeout</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    httplib2 HTTP connection that enables TCP keepalive once connected.</span>
+
+<span class="sd">    Passed to ``httplib2.Http.request()`` as its ``connection_type`` so that the</span>
+<span class="sd">    bundled httplib2 does not need to be modified.</span>
+<span class="sd">    """</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">KeepaliveHTTPSConnection</span><span class="p">(</span><span class="n">_KeepaliveConnectionMixin</span><span class="p">,</span> <span class="n">HTTPSConnectionWithTimeout</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    httplib2 HTTPS connection that enables TCP keepalive once connected.</span>
+
+<span class="sd">    Passed to ``httplib2.Http.request()`` as its ``connection_type`` so that the</span>
+<span class="sd">    bundled httplib2 does not need to be modified.</span>
+<span class="sd">    """</span>
+
+
+<span class="n">KEEPALIVE_CONNECTION_TYPES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"http"</span><span class="p">:</span> <span class="n">KeepaliveHTTPConnection</span><span class="p">,</span>
+    <span class="s2">"https"</span><span class="p">:</span> <span class="n">KeepaliveHTTPSConnection</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">KeepaliveHttp</span><span class="p">(</span><span class="n">Http</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    httplib2 ``Http`` that routes every request through a keepalive-enabled</span>
+<span class="sd">    connection class.</span>
+
+<span class="sd">    The scheme is resolved per call rather than once at construction because</span>
+<span class="sd">    httplib2 follows redirects by calling ``self.request()`` again, without</span>
+<span class="sd">    forwarding the ``connection_type`` argument it was given. Overriding</span>
+<span class="sd">    ``request()`` catches those recursive calls too, so a redirect to another</span>
+<span class="sd">    authority -- or from http to https -- still gets keepalive. Doing it here</span>
+<span class="sd">    also keeps the bundled httplib2 unmodified.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">request</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">uri</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"GET"</span><span class="p">,</span>
+        <span class="n">body</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">headers</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">redirections</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_MAX_REDIRECTS</span><span class="p">,</span>
+        <span class="n">connection_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="k">if</span> <span class="n">connection_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">scheme</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlsplit</span><span class="p">(</span><span class="n">uri</span><span class="p">)</span><span class="o">.</span><span class="n">scheme</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="c1"># An unknown scheme is left as None so httplib2 raises its own</span>
+            <span class="c1"># error rather than being handed a connection class it cannot use.</span>
+            <span class="n">connection_type</span> <span class="o">=</span> <span class="n">KEEPALIVE_CONNECTION_TYPES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">scheme</span><span class="p">)</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">request</span><span class="p">(</span>
+            <span class="n">uri</span><span class="p">,</span>
+            <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span>
+            <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+            <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span>
+            <span class="n">redirections</span><span class="o">=</span><span class="n">redirections</span><span class="p">,</span>
+            <span class="n">connection_type</span><span class="o">=</span><span class="n">connection_type</span><span class="p">,</span>
+        <span class="p">)</span>
 
 
 <span class="c1"># ----------------------------------------------------------------------------</span>
@@ -334,6 +482,11 @@
 <span class="sd">        This class is part of the internal API and its interfaces may change at any time in</span>
 <span class="sd">        the future. Therefore, usage of this class is discouraged.</span>
 <span class="sd">    """</span>
+
+    <span class="c1"># Minimum server version required for the custom entity config API (read, enable,</span>
+    <span class="c1"># configure, disable). Update this single constant once the feature is rolled out</span>
+    <span class="c1"># with the correct FlowPT version. Tests reference it too, so they stay in sync.</span>
+    <span class="n">CUSTOM_ENTITY_CONFIG_MIN_VERSION</span> <span class="o">=</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">91</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -456,6 +609,17 @@
             <span class="p">{</span><span class="s2">"version"</span><span class="p">:</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"return thumbnail URLs"</span><span class="p">},</span> <span class="kc">False</span>
         <span class="p">)</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">ensure_custom_entity_config_support</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Ensures server has support for the custom entity config API (read, enable, configure, disable), added in v8.91.0.</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ensure_support</span><span class="p">(</span>
+            <span class="p">{</span>
+                <span class="s2">"version"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">CUSTOM_ENTITY_CONFIG_MIN_VERSION</span><span class="p">,</span>
+                <span class="s2">"label"</span><span class="p">:</span> <span class="s2">"custom entity config API"</span><span class="p">,</span>
+            <span class="p">}</span>
+        <span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">return</span> <span class="s2">"ServerCapabilities: host </span><span class="si">%s</span><span class="s2">, version </span><span class="si">%s</span><span class="s2">, is_dev </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">host</span><span class="p">,</span>
@@ -536,6 +700,22 @@
         <span class="c1"># (like connection attempts) will timeout after that many seconds</span>
         <span class="c1"># (if it is not given, the global default timeout setting is used)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">timeout_secs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># max_connection_idle_secs bounds how long a cached HTTP(S) connection</span>
+        <span class="c1"># may sit idle before it is closed and recreated rather than reused. A</span>
+        <span class="c1"># NAT, firewall or load balancer along the path can silently drop an</span>
+        <span class="c1"># idle TCP session without sending FIN or RST; reusing such a socket</span>
+        <span class="c1"># blocks in getresponse() until the socket timeout expires. 60 seconds</span>
+        <span class="c1"># sits below the idle timeouts commonly configured on that hardware.</span>
+        <span class="c1"># Set to 0 (or None) to reuse connections regardless of idle time,</span>
+        <span class="c1"># restoring the behaviour of releases before this one.</span>
+        <span class="c1">#</span>
+        <span class="c1">#      sg = Shotgun(site_name, script_name, script_key)</span>
+        <span class="c1">#      sg.config.max_connection_idle_secs = 30</span>
+        <span class="c1">#</span>
+        <span class="c1"># Or by setting the ``SHOTGUN_API_MAX_CONNECTION_IDLE`` environment</span>
+        <span class="c1"># variable. In the case that the environment variable is already set,</span>
+        <span class="c1"># setting the property on the config will override it.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_connection_idle_secs</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="mi">60</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">api_ver</span> <span class="o">=</span> <span class="s2">"api3"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">convert_datetimes_to_utc</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_records_per_page</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
@@ -775,6 +955,21 @@
                 <span class="s2">"got '</span><span class="si">%s</span><span class="s2">'."</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">rpc_attempt_interval</span>
             <span class="p">)</span>
 
+        <span class="n">max_idle</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SHOTGUN_API_MAX_CONNECTION_IDLE"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">max_idle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_connection_idle_secs</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_idle</span><span class="p">)</span>
+            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"Invalid value '</span><span class="si">%s</span><span class="s2">' found in environment variable "</span>
+                    <span class="s2">"SHOTGUN_API_MAX_CONNECTION_IDLE, must be int."</span> <span class="o">%</span> <span class="n">max_idle</span>
+                <span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_connection_idle_secs</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="s2">"Value of SHOTGUN_API_MAX_CONNECTION_IDLE must be positive, "</span>
+                    <span class="s2">"got '</span><span class="si">%s</span><span class="s2">'."</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_connection_idle_secs</span>
+                <span class="p">)</span>
+
         <span class="k">global</span> <span class="n">SHOTGUN_API_DISABLE_ENTITY_OPTIMIZATION</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SHOTGUN_API_DISABLE_ENTITY_OPTIMIZATION"</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">)</span>
@@ -785,6 +980,10 @@
             <span class="n">SHOTGUN_API_DISABLE_ENTITY_OPTIMIZATION</span> <span class="o">=</span> <span class="kc">True</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Http</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="c1"># Monotonic timestamp of the last request that completed on</span>
+        <span class="c1"># self._connection, used to expire connections that have gone stale</span>
+        <span class="c1"># while idle. None means the connection has not been used yet.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_last_used</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">__ca_certs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_certs_file</span><span class="p">(</span><span class="n">ca_certs</span><span class="p">)</span>
 
@@ -3789,6 +3988,253 @@
 
         <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"success"</span></div>
 
+<div class="viewcode-block" id="Shotgun.schema_permission_group_read"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.schema_permission_group_read">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">schema_permission_group_read</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">permission_group_code</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">permission_rule_set_entity_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        List permission groups the caller may inspect (read-only).</span>
+
+<span class="sd">        Callers without the ``set_permissions`` permission see only their own group;</span>
+<span class="sd">        administrators see all groups for the requested ``permission_rule_set_entity_type``.</span>
+
+<span class="sd">        :param str permission_group_code: (optional) Filter to a single group code.</span>
+<span class="sd">        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` (people roles)</span>
+<span class="sd">            or ``ApiUser`` (script roles). Defaults to the caller's entity type.</span>
+<span class="sd">        :returns: List of permission group summary dicts (``id``, ``code``,</span>
+<span class="sd">            ``display_name``, ``entity_type``, ``parent_set_id``, ``updated_at``).</span>
+<span class="sd">        :rtype: list</span>
+<span class="sd">        """</span>
+        <span class="n">params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">if</span> <span class="n">permission_group_code</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"permission_group_code"</span><span class="p">]</span> <span class="o">=</span> <span class="n">permission_group_code</span>
+        <span class="k">if</span> <span class="n">permission_rule_set_entity_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"permission_rule_set_entity_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">permission_rule_set_entity_type</span>
+
+        <span class="k">if</span> <span class="n">params</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"schema_permission_group_read"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"schema_permission_group_read"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="Shotgun.schema_permission_entity_read"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.schema_permission_entity_read">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">schema_permission_entity_read</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">permission_group_code</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">permission_rule_set_entity_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Read entity-level permissions for one permission group and entity type.</span>
+
+<span class="sd">        Returns the same configuration as the Permissions UI, including normalized</span>
+<span class="sd">        ``actions`` (read, create, update, retire, delete) alongside the raw</span>
+<span class="sd">        ``permissions`` hash.</span>
+
+<span class="sd">        :param str permission_group_code: Permission group code.</span>
+<span class="sd">        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).</span>
+<span class="sd">        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``</span>
+<span class="sd">            scope for resolving the group.</span>
+<span class="sd">        :returns: Dict with ``permission_group``, ``entity_type``, ``permissions``,</span>
+<span class="sd">            and ``actions``.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="n">params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"permission_group_code"</span><span class="p">:</span> <span class="n">permission_group_code</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">permission_rule_set_entity_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"permission_rule_set_entity_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">permission_rule_set_entity_type</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"schema_permission_entity_read"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="Shotgun.schema_permission_field_read"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.schema_permission_field_read">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">schema_permission_field_read</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">permission_group_code</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">permission_rule_set_entity_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Read field-level permissions for one permission group and entity type.</span>
+
+<span class="sd">        Each field entry includes ``see`` and ``update`` access. Fields the caller</span>
+<span class="sd">        cannot see are omitted unless the caller has ``set_permissions``.</span>
+
+<span class="sd">        :param str permission_group_code: Permission group code.</span>
+<span class="sd">        :param str entity_type: Entity type name (e.g. ``Project``, ``Shot``).</span>
+<span class="sd">        :param str permission_rule_set_entity_type: (optional) ``HumanUser`` or ``ApiUser``</span>
+<span class="sd">            scope for resolving the group.</span>
+<span class="sd">        :returns: Dict with ``permission_group``, ``entity_type``, and ``fields``.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        """</span>
+        <span class="n">params</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"permission_group_code"</span><span class="p">:</span> <span class="n">permission_group_code</span><span class="p">,</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">if</span> <span class="n">permission_rule_set_entity_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"permission_rule_set_entity_type"</span><span class="p">]</span> <span class="o">=</span> <span class="n">permission_rule_set_entity_type</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"schema_permission_field_read"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="Shotgun.custom_entity_read"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.custom_entity_read">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">custom_entity_read</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Read the current configuration of a Custom Entity.</span>
+
+<span class="sd">        &gt;&gt;&gt; sg.custom_entity_read("CustomEntity08")</span>
+<span class="sd">        {</span>
+<span class="sd">            "entity_type": "CustomEntity08",</span>
+<span class="sd">            "enabled": True,</span>
+<span class="sd">            "display_name": "My Shots",</span>
+<span class="sd">            "entity_config": {"enable_tasks": True, ...}</span>
+<span class="sd">        }</span>
+
+<span class="sd">        :param str entity_type: The Custom Entity type to read, in its singular</span>
+<span class="sd">            CamelCase form (e.g. ``"CustomEntity08"``). Required.</span>
+<span class="sd">        :returns: The entity config snapshot dict with ``entity_type``, ``enabled``,</span>
+<span class="sd">            ``display_name``, and ``entity_config``. It also includes ``description``</span>
+<span class="sd">            when the entity is enabled and the server has the Custom Entity</span>
+<span class="sd">            description feature turned on.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        :raises shotgun_api3.ShotgunError: if the entity type is invalid (fault code 104).</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">server_caps</span><span class="o">.</span><span class="n">ensure_custom_entity_config_support</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"custom_entity_read"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity_type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">})</span></div>
+
+<div class="viewcode-block" id="Shotgun.custom_entity_enable"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.custom_entity_enable">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">custom_entity_enable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Enable a Custom Entity.</span>
+
+<span class="sd">        This call is idempotent: if the entity is already enabled the current</span>
+<span class="sd">        snapshot is returned without error. To set the display name or feature</span>
+<span class="sd">        flags use :meth:`custom_entity_configure` after enabling.</span>
+
+<span class="sd">        &gt;&gt;&gt; sg.custom_entity_enable("CustomEntity08")</span>
+<span class="sd">        {</span>
+<span class="sd">            "entity_type": "CustomEntity08",</span>
+<span class="sd">            "enabled": True,</span>
+<span class="sd">            "display_name": "Custom Entity08",</span>
+<span class="sd">            "entity_config": {</span>
+<span class="sd">                "enable_tasks": False,</span>
+<span class="sd">                "enable_versions": False,</span>
+<span class="sd">                "enable_publishes": False,</span>
+<span class="sd">                "enable_detail_page": True,</span>
+<span class="sd">                "include_in_search": False,</span>
+<span class="sd">                "include_in_global_menu": True,</span>
+<span class="sd">            }</span>
+<span class="sd">        }</span>
+
+<span class="sd">        :param str entity_type: The Custom Entity type to enable, in its singular</span>
+<span class="sd">            CamelCase form (e.g. ``"CustomEntity08"``). Required.</span>
+<span class="sd">        :returns: The entity config snapshot dict with ``entity_type``, ``enabled``,</span>
+<span class="sd">            ``display_name``, and ``entity_config``.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        :raises shotgun_api3.ShotgunError: if the entity type is invalid</span>
+<span class="sd">            (fault code 104).</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">server_caps</span><span class="o">.</span><span class="n">ensure_custom_entity_config_support</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"custom_entity_enable"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity_type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">})</span></div>
+
+<div class="viewcode-block" id="Shotgun.custom_entity_configure"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.custom_entity_configure">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">custom_entity_configure</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">display_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">entity_config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">description</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Update an already-enabled Custom Entity's display name, feature flags</span>
+<span class="sd">        and/or description.</span>
+
+<span class="sd">        Only the keys present in ``entity_config`` are mutated; omitted flags</span>
+<span class="sd">        keep their current values.</span>
+
+<span class="sd">        &gt;&gt;&gt; sg.custom_entity_configure("CustomEntity08", display_name="Episode")</span>
+<span class="sd">        {</span>
+<span class="sd">            "entity_type": "CustomEntity08",</span>
+<span class="sd">            "enabled": True,</span>
+<span class="sd">            "display_name": "Episode",</span>
+<span class="sd">            "entity_config": {...}</span>
+<span class="sd">        }</span>
+
+<span class="sd">        :param str entity_type: The Custom Entity type to configure, in its singular</span>
+<span class="sd">            CamelCase form (e.g. ``"CustomEntity08"``). The entity must already be</span>
+<span class="sd">            enabled. Required.</span>
+<span class="sd">        :param str display_name: Optional new display name for the entity.</span>
+<span class="sd">        :param dict entity_config: Optional dict of feature flag booleans. Only the</span>
+<span class="sd">            flags present are mutated; omitted flags are left unchanged. Keys and</span>
+<span class="sd">            boolean values are passed through as-is. Recognized flags:</span>
+<span class="sd">            ``enable_tasks``, ``enable_versions``, ``enable_publishes``,</span>
+<span class="sd">            ``enable_detail_page``, ``include_in_search``, ``include_in_global_menu``.</span>
+<span class="sd">        :param str description: Optional plain text description of the entity, up</span>
+<span class="sd">            to 1000 Unicode characters. Line breaks are kept. An empty string</span>
+<span class="sd">            clears the description. Requires the Custom Entity description feature</span>
+<span class="sd">            to be turned on for the site. Otherwise the server rejects the key.</span>
+<span class="sd">        :returns: The updated entity config snapshot dict with ``entity_type``,</span>
+<span class="sd">            ``enabled``, ``display_name``, and ``entity_config``. It also includes</span>
+<span class="sd">            ``description`` when the description feature is turned on.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        :raises shotgun_api3.ShotgunError: if the entity type is invalid or not</span>
+<span class="sd">            yet enabled (fault code 104), or if ``display_name``,</span>
+<span class="sd">            ``entity_config`` or ``description`` is invalid, such as a blank</span>
+<span class="sd">            display name, an unknown flag, a description that is too long or</span>
+<span class="sd">            contains control characters, or a description sent while the</span>
+<span class="sd">            feature is off (fault code 103).</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">server_caps</span><span class="o">.</span><span class="n">ensure_custom_entity_config_support</span><span class="p">()</span>
+
+        <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"entity_type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">display_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"display_name"</span><span class="p">]</span> <span class="o">=</span> <span class="n">display_name</span>
+        <span class="k">if</span> <span class="n">entity_config</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"entity_config"</span><span class="p">]</span> <span class="o">=</span> <span class="n">entity_config</span>
+        <span class="k">if</span> <span class="n">description</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"description"</span><span class="p">]</span> <span class="o">=</span> <span class="n">description</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"custom_entity_configure"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+
+<div class="viewcode-block" id="Shotgun.custom_entity_disable"><a class="viewcode-back" href="../../reference.html#shotgun_api3.shotgun.Shotgun.custom_entity_disable">[docs]</a>    <span class="k">def</span><span class="w"> </span><span class="nf">custom_entity_disable</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">entity_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">force</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Disable a Custom Entity, clearing its feature flags.</span>
+
+<span class="sd">        This call is idempotent: if the entity is already disabled the current</span>
+<span class="sd">        snapshot is returned without error and the record guard is not checked.</span>
+
+<span class="sd">        Disabling a Custom Entity that has existing records does **not** delete the</span>
+<span class="sd">        data, but it does make the data inaccessible: the records will not appear in</span>
+<span class="sd">        the UI, will not be returned via the API, and any fields on other entities</span>
+<span class="sd">        that link to it become broken references. Because this is destructive in</span>
+<span class="sd">        effect, the server refuses to disable an entity that still has records unless</span>
+<span class="sd">        ``force`` is ``True``, and the error reports how many records were found.</span>
+
+<span class="sd">        &gt;&gt;&gt; sg.custom_entity_disable("CustomEntity08")</span>
+<span class="sd">        {</span>
+<span class="sd">            "entity_type": "CustomEntity08",</span>
+<span class="sd">            "enabled": False,</span>
+<span class="sd">            "display_name": "My Shots"</span>
+<span class="sd">        }</span>
+
+<span class="sd">        :param str entity_type: The Custom Entity type to disable, in its singular</span>
+<span class="sd">            CamelCase form (e.g. ``"CustomEntity08"``). Required.</span>
+<span class="sd">        :param bool force: Disable the entity even if it still has active records.</span>
+<span class="sd">            Defaults to ``False``, which makes the call fail rather than render</span>
+<span class="sd">            existing data unreachable. Only a literal ``True`` is accepted; any</span>
+<span class="sd">            other truthy value is treated as ``False``.</span>
+<span class="sd">        :returns: The entity config snapshot dict with ``enabled`` set to ``False``.</span>
+<span class="sd">        :rtype: dict</span>
+<span class="sd">        :raises shotgun_api3.ShotgunError: if the entity type is invalid</span>
+<span class="sd">            (fault code 104), or if the entity has active records and ``force``</span>
+<span class="sd">            was not set (fault code 104).</span>
+<span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">server_caps</span><span class="o">.</span><span class="n">ensure_custom_entity_config_support</span><span class="p">()</span>
+
+        <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"entity_type"</span><span class="p">:</span> <span class="n">entity_type</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">force</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">params</span><span class="p">[</span><span class="s2">"force"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_call_rpc</span><span class="p">(</span><span class="s2">"custom_entity_disable"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span></div>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_build_opener</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">handler</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">OpenerDirector</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Build urllib2 opener with appropriate proxy handler.</span>
@@ -4123,7 +4569,13 @@
         <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"Request body is </span><span class="si">%s</span><span class="s2">"</span> <span class="o">%</span> <span class="n">body</span><span class="p">)</span>
 
         <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_connection</span><span class="p">()</span>
+        <span class="c1"># KeepaliveHttp picks the keepalive-enabled connection class itself, for</span>
+        <span class="c1"># this request and for any redirect it follows.</span>
         <span class="n">resp</span><span class="p">,</span> <span class="n">content</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">verb</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="n">body</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">)</span>
+        <span class="c1"># Record the idle-clock start only once the request has completed. A</span>
+        <span class="c1"># request that raised must not refresh it, or the next call would reuse</span>
+        <span class="c1"># a connection we have no evidence is alive.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_last_used</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
         <span class="c1"># http response code is handled else where</span>
         <span class="n">http_status</span> <span class="o">=</span> <span class="p">(</span><span class="n">resp</span><span class="o">.</span><span class="n">status</span><span class="p">,</span> <span class="n">resp</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
         <span class="n">resp_headers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">((</span><span class="n">k</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">resp</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
@@ -4342,9 +4794,24 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Http</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Return the current connection or creates a new connection to the current server.</span>
+
+<span class="sd">        A cached connection that has been idle for longer than</span>
+<span class="sd">        ``config.max_connection_idle_secs`` is closed and recreated instead of</span>
+<span class="sd">        being reused, since the peer may have silently dropped the TCP session.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_connection_stale</span><span class="p">():</span>
+                <span class="n">LOG</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="s2">"Connection has been idle for more than </span><span class="si">%s</span><span class="s2"> seconds, "</span>
+                    <span class="s2">"closing it and reconnecting."</span>
+                    <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_connection_idle_secs</span>
+                <span class="p">)</span>
+                <span class="c1"># _close_connection() resets self._connection to None, so this</span>
+                <span class="c1"># falls through to build a replacement below. httplib2 opens the</span>
+                <span class="c1"># new socket lazily on the next request.</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_close_connection</span><span class="p">()</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proxy_server</span><span class="p">:</span>
             <span class="n">pi</span> <span class="o">=</span> <span class="n">ProxyInfo</span><span class="p">(</span>
@@ -4354,13 +4821,13 @@
                 <span class="n">proxy_user</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proxy_user</span><span class="p">,</span>
                 <span class="n">proxy_pass</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">proxy_pass</span><span class="p">,</span>
             <span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="o">=</span> <span class="n">Http</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="o">=</span> <span class="n">KeepaliveHttp</span><span class="p">(</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">timeout_secs</span><span class="p">,</span>
                 <span class="n">ca_certs</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__ca_certs</span><span class="p">,</span>
                 <span class="n">proxy_info</span><span class="o">=</span><span class="n">pi</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="o">=</span> <span class="n">Http</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="o">=</span> <span class="n">KeepaliveHttp</span><span class="p">(</span>
                 <span class="n">timeout</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">timeout_secs</span><span class="p">,</span>
                 <span class="n">ca_certs</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">__ca_certs</span><span class="p">,</span>
                 <span class="n">proxy_info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
@@ -4368,10 +4835,28 @@
 
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span>
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_connection_stale</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Return True if the cached connection has been idle long enough that it</span>
+<span class="sd">        should be replaced rather than reused.</span>
+<span class="sd">        """</span>
+        <span class="n">max_idle</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">max_connection_idle_secs</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">max_idle</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="c1"># A connection that was created but never used successfully has no</span>
+        <span class="c1"># recorded idle time, so there is nothing to expire.</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection_last_used</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+
+        <span class="k">return</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection_last_used</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">max_idle</span>
+
     <span class="k">def</span><span class="w"> </span><span class="nf">_close_connection</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Close the current connection.</span>
 <span class="sd">        """</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_connection_last_used</span> <span class="o">=</span> <span class="kc">None</span>
+
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_connection</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">return</span>
 
@@ -4857,6 +5342,11 @@
                 <span class="c1"># If value is not a string (e.g. int) cast to text</span>
                 <span class="n">value</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 
+            <span class="c1"># The boundary delimiter can't appear inside a part's content.</span>
+            <span class="k">if</span> <span class="sa">f</span><span class="s2">"--</span><span class="si">{</span><span class="n">boundary</span><span class="si">}</span><span class="s2">"</span> <span class="ow">in</span> <span class="n">value</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Form field </span><span class="si">%r</span><span class="s2"> contains the multipart boundary"</span> <span class="o">%</span> <span class="n">key</span><span class="p">)</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="n">_escape_multipart_name</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--</span><span class="si">{</span><span class="n">boundary</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s1">'Content-Disposition: form-data; name="</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s1">"'</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
@@ -4871,7 +5361,7 @@
             <span class="n">filename</span> <span class="o">=</span> <span class="p">(</span>
                 <span class="n">fd</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">fd</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="k">else</span> <span class="n">fd</span><span class="o">.</span><span class="n">name</span>
             <span class="p">)</span>
-            <span class="n">filename</span> <span class="o">=</span> <span class="n">filename</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">filename</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[/</span><span class="se">\\</span><span class="s2">]"</span><span class="p">,</span> <span class="n">filename</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
                 <span class="n">key</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">)</span>
 
@@ -4880,7 +5370,11 @@
             <span class="n">file_size</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fstat</span><span class="p">(</span><span class="n">fd</span><span class="o">.</span><span class="n">fileno</span><span class="p">())[</span><span class="n">stat</span><span class="o">.</span><span class="n">ST_SIZE</span><span class="p">]</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"--</span><span class="si">{</span><span class="n">boundary</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
             <span class="n">c_dis</span> <span class="o">=</span> <span class="s1">'Content-Disposition: form-data; name="</span><span class="si">%s</span><span class="s1">"; filename="</span><span class="si">%s</span><span class="s1">"</span><span class="si">%s</span><span class="s1">'</span>
-            <span class="n">content_disposition</span> <span class="o">=</span> <span class="n">c_dis</span> <span class="o">%</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">filename</span><span class="p">,</span> <span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">content_disposition</span> <span class="o">=</span> <span class="n">c_dis</span> <span class="o">%</span> <span class="p">(</span>
+                <span class="n">_escape_multipart_name</span><span class="p">(</span><span class="n">key</span><span class="p">),</span>
+                <span class="n">_escape_multipart_name</span><span class="p">(</span><span class="n">filename</span><span class="p">),</span>
+                <span class="s2">"</span><span class="se">\r\n</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">)</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">content_disposition</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Content-Type: </span><span class="si">{</span><span class="n">content_type</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
             <span class="n">buffer</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Content-Length: </span><span class="si">{</span><span class="n">file_size</span><span class="si">}</span><span class="se">\r\n</span><span class="s2">"</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-8"</span><span class="p">))</span>
@@ -4895,6 +5389,14 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">https_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">http_request</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_escape_multipart_name</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Encode a multipart field name or file name the way browsers do (WHATWG</span>
+<span class="sd">    multipart/form-data encoding): CR, LF and double quotes are percent-encoded.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">name</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\r</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"%0D"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"%0A"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'"'</span><span class="p">,</span> <span class="s2">"%22"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_translate_filters</span><span class="p">(</span><span class="n">filters</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">List</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">],</span> <span class="n">filter_operator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
