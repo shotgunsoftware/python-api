@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shotgun_api3"
+# The version lives only in shotgun_api3/shotgun.py, see [tool.setuptools.dynamic].
+dynamic = ["version"]
+description = "Flow Production Tracking Python API"
+readme = "README.md"
+license-files = ["LICENSE"]
+authors = [{ name = "Autodesk" }]
+requires-python = ">=3.9.0"
+# The release workflow validates the package on every Python 3.X listed here.
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/shotgunsoftware/python-api"
+Support = "https://www.autodesk.com/support"
+
+[tool.setuptools.dynamic]
+version = { attr = "shotgun_api3.shotgun.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["shotgun_api3*"]
+
+[tool.setuptools.package-data]
+"*" = ["cacerts.txt", "cacert.pem", "py.typed"]

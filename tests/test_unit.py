@@ -1131,8 +1131,9 @@ class TestSocketKeepalive(unittest.TestCase):
 
     def test_http_connection_enables_keepalive(self):
         sock = mock.MagicMock()
-        with mock.patch("socket.socket", return_value=sock), mock.patch(
-            "socket.getaddrinfo", return_value=self._addrinfo(80)
+        with (
+            mock.patch("socket.socket", return_value=sock),
+            mock.patch("socket.getaddrinfo", return_value=self._addrinfo(80)),
         ):
             conn = shotgun.KeepaliveHTTPConnection("server_path")
             conn.connect()
@@ -1145,9 +1146,11 @@ class TestSocketKeepalive(unittest.TestCase):
         the underlying socket.
         """
         wrapped = mock.MagicMock()
-        with mock.patch("socket.socket", return_value=mock.MagicMock()), mock.patch(
-            "socket.getaddrinfo", return_value=self._addrinfo(443)
-        ), mock.patch("ssl.SSLContext.wrap_socket", return_value=wrapped):
+        with (
+            mock.patch("socket.socket", return_value=mock.MagicMock()),
+            mock.patch("socket.getaddrinfo", return_value=self._addrinfo(443)),
+            mock.patch("ssl.SSLContext.wrap_socket", return_value=wrapped),
+        ):
             conn = shotgun.KeepaliveHTTPSConnection("server_path")
             conn.connect()
 
@@ -1158,9 +1161,10 @@ class TestSocketKeepalive(unittest.TestCase):
         proxy_info = api.lib.httplib2.ProxyInfo(
             api.lib.httplib2.socks.PROXY_TYPE_HTTP, "proxy.example.com", 8080
         )
-        with mock.patch.object(
-            api.lib.httplib2.socks, "socksocket", return_value=sock
-        ), mock.patch("socket.getaddrinfo", return_value=self._addrinfo(80)):
+        with (
+            mock.patch.object(api.lib.httplib2.socks, "socksocket", return_value=sock),
+            mock.patch("socket.getaddrinfo", return_value=self._addrinfo(80)),
+        ):
             conn = shotgun.KeepaliveHTTPConnection("server_path", proxy_info=proxy_info)
             conn.connect()
 
@@ -1178,8 +1182,9 @@ class TestSocketKeepalive(unittest.TestCase):
 
         sock = mock.MagicMock()
         sock.setsockopt.side_effect = reject_keepalive
-        with mock.patch("socket.socket", return_value=sock), mock.patch(
-            "socket.getaddrinfo", return_value=self._addrinfo(80)
+        with (
+            mock.patch("socket.socket", return_value=sock),
+            mock.patch("socket.getaddrinfo", return_value=self._addrinfo(80)),
         ):
             conn = shotgun.KeepaliveHTTPConnection("server_path")
             conn.connect()

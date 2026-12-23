@@ -1,0 +1,136 @@
+# Publishes shotgun-api3 to PyPI with trusted publishing.
+# This workflow only builds and uploads. Tests are still run in Azure Pipelines
+#
+# A v* tag builds and validates the package, uploads it to PyPI after approval
+# in the "pypi" environment, then creates the GitHub release with the same
+# files. The GitHub release comes last, so it never announces a version that
+# pip cannot install yet.
+#
+# The PyPI trusted publisher is bound to this file name and the environment
+# name: renaming either breaks publishing.
+
+name: Publish to PyPI
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      python-versions: ${{ steps.python-versions.outputs.python-versions }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Check Azure Pipelines passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-suites" --jq '
+            [.check_suites[] | select(.app.slug == "azure-pipelines")]
+            | length > 0 and all(.conclusion == "success")')
+          test "$passed" = true || { echo "Azure Pipelines has not passed on $GITHUB_SHA"; exit 1; }
+
+      - name: Build
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+
+      # The Python versions to validate on come from the classifiers in
+      # pyproject.toml, so the list lives in one place.
+      - name: List the supported Python versions
+        id: python-versions
+        run: |
+          python -m pip install pkginfo
+          versions=$(pkginfo --json dist/*.whl | jq -c '[.classifiers[] | capture("^Programming Language :: Python :: (?<v>3\\.[0-9]+)$").v]')
+          test "$versions" != "[]" || { echo "pyproject.toml lists no Python 3.X classifiers"; exit 1; }
+          echo "python-versions=$versions" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+
+  # Azure Pipelines tests the source code. This validates the wheel PyPI will get.
+  # No checkout, so the import can only come from the installed wheel.
+  validate:
+    needs: build
+    # setup-python has no Python 3.9 build for Ubuntu 26.04 (ubuntu-latest).
+    # Move to ubuntu-latest once 3.9 support is dropped.
+    runs-on: ubuntu-24.04
+    strategy:
+      # Report every Python version, even when one fails.
+      fail-fast: false
+      matrix:
+        python-version: ${{ fromJSON(needs.build.outputs.python-versions) }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Validate the release
+        run: |
+          python -m pip install dist/*.whl
+          python - "${GITHUB_REF_NAME#v}" <<'EOF'
+          import os
+          import sys
+          from importlib.metadata import version
+
+          import shotgun_api3
+
+          # The package version comes from __version__ in shotgun_api3/shotgun.py.
+          tag = sys.argv[1]
+          assert version("shotgun_api3") == tag, f"shotgun.py has {version('shotgun_api3')}, tag has {tag}"
+          assert os.path.isfile(shotgun_api3.Shotgun._get_certs_file(None)), "cacert.pem is missing"
+          EOF
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/shotgun-api3
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - name: Create the GitHub release with the files uploaded to PyPI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes

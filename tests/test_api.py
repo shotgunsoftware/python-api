@@ -2260,13 +2260,16 @@ class TestFollow(base.LiveTestBase):
         if not self.sg.server_caps.version or self.sg.server_caps.version < (5, 1, 22):
             return
 
-        with self.gen_entity(
-            "HumanUser",
-            projects=[self.project],
-        ) as human_user, self.gen_entity(
-            "Shot",
-            project=self.project,
-        ) as shot:
+        with (
+            self.gen_entity(
+                "HumanUser",
+                projects=[self.project],
+            ) as human_user,
+            self.gen_entity(
+                "Shot",
+                project=self.project,
+            ) as shot,
+        ):
             result = self.sg.follow(human_user, shot)
             assert result["followed"]
 
@@ -2279,13 +2282,16 @@ class TestFollow(base.LiveTestBase):
         if not self.sg.server_caps.version or self.sg.server_caps.version < (5, 1, 22):
             return
 
-        with self.gen_entity(
-            "HumanUser",
-            projects=[self.project],
-        ) as human_user, self.gen_entity(
-            "Shot",
-            project=self.project,
-        ) as shot:
+        with (
+            self.gen_entity(
+                "HumanUser",
+                projects=[self.project],
+            ) as human_user,
+            self.gen_entity(
+                "Shot",
+                project=self.project,
+            ) as shot,
+        ):
             result = self.sg.follow(human_user, shot)
             assert result["followed"]
 
@@ -2304,16 +2310,20 @@ class TestFollow(base.LiveTestBase):
             )
             return
 
-        with self.gen_entity(
-            "HumanUser",
-            projects=[self.project],
-        ) as human_user, self.gen_entity(
-            "Shot",
-            project=self.project,
-        ) as shot, self.gen_entity(
-            "Task",
-            project=self.project,
-        ) as task:
+        with (
+            self.gen_entity(
+                "HumanUser",
+                projects=[self.project],
+            ) as human_user,
+            self.gen_entity(
+                "Shot",
+                project=self.project,
+            ) as shot,
+            self.gen_entity(
+                "Task",
+                project=self.project,
+            ) as task,
+        ):
             result = self.sg.follow(human_user, shot)
             assert result["followed"]
 
@@ -2473,9 +2483,10 @@ class TestErrors(base.TestBase):
         try:
             # First: make the request raise a consistent exception
             mock_request.side_effect = Exception("not working")
-            with self.assertLogs(
-                "shotgun_api3", level="DEBUG"
-            ) as cm1, self.assertRaises(Exception) as cm2:
+            with (
+                self.assertLogs("shotgun_api3", level="DEBUG") as cm1,
+                self.assertRaises(Exception) as cm2,
+            ):
                 self.sg.info()
 
             self.assertEqual(cm2.exception.args[0], "not working")
