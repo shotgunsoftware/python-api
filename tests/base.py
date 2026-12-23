@@ -371,7 +371,7 @@ class LiveTestBase(TestBase):
         filters,
         fields=["image"],
         thumbnail_field_name="image",
-        **kwargs
+        **kwargs,
     ):
         attempts = 0
         while attempts < THUMBNAIL_MAX_ATTEMPTS:
