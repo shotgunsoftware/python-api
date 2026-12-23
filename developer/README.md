@@ -37,13 +37,20 @@ We build the `docs/` folder with `tk-docs-preview` from [tk-toolchain](https://g
     - Think about a new user to the API trying to figure out how to use the features you're documenting.
 3) Update the `__version__` value in `shotgun_api3/shotgun.py` to the version you're releasing. This is the only place the version lives: the package version users get from pip is read from it (see `pyproject.toml`).
 4) Commit these changes in master with a commit message like `packaging for the vx.x.x release`.
-5) Create a tag based off of the master branch called `vx.x.x` to match the version number you're releasing.
-6) Push master to Github and wait for Azure Pipelines to pass on that commit. Then push your tag. Do not create the GitHub release yourself: the workflow creates it.
+5) Push master to Github and wait for Azure Pipelines to pass on that commit.
+6) Tag that commit with git and push the tag. The tag is named `vx.x.x` to match the version number you're releasing.
+    ```
+    git checkout master
+    git pull
+    git tag vx.x.x
+    git push origin vx.x.x
+    ```
+    - Do not create the tag or the release from the GitHub Releases page: that publishes the release before the package is on PyPI. The workflow creates the release once the upload is done.
 7) Approve the PyPI upload.
     - The tag starts the "Publish to PyPI" GitHub Actions workflow. It checks the Azure Pipelines result, builds the package, then validates it on every Python version listed in the `pyproject.toml` classifiers, including that its version matches the tag, then waits for approval.
     - A required reviewer of the `pypi` environment approves the run from the Actions tab ("Review deployments").
     - The workflow uploads to PyPI, then creates the GitHub release with the same files.
-    - If the tag was a mistake, reject the run instead: nothing reaches PyPI, and the tag can be deleted and pushed again.
+    - If the tag was a mistake, reject the run instead: nothing reaches PyPI. Delete the tag with `git push --delete origin vx.x.x` and `git tag -d vx.x.x`, then tag the right commit.
 8) Update the release notes.
     - Check that the new version is on https://pypi.org/p/shotgun-api3.
     - The GitHub release starts with auto-generated notes. Edit them to add more detailed information regarding the changes in this release. This is a great place to add examples, and reasons for the change!
