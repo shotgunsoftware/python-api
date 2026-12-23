@@ -55,20 +55,10 @@ jobs:
       - name: List the supported Python versions
         id: python-versions
         run: |
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
-          import glob
-          import json
-          import zipfile
-          from email.parser import Parser
-
-          wheel = zipfile.ZipFile(glob.glob("dist/*.whl")[0])
-          metadata_file = next(n for n in wheel.namelist() if n.endswith(".dist-info/METADATA"))
-          metadata = Parser().parsestr(wheel.read(metadata_file).decode())
-          prefix = "Programming Language :: Python :: 3."
-          versions = [c.rsplit(" ", 1)[1] for c in metadata.get_all("Classifier") if c.startswith(prefix)]
-          assert versions, "setup.py lists no Python 3.X classifiers"
-          print("python-versions=" + json.dumps(versions))
-          EOF
+          python -m pip install pkginfo
+          versions=$(pkginfo --json dist/*.whl | jq -c '[.classifiers[] | capture("^Programming Language :: Python :: (?<v>3\\.[0-9]+)$").v]')
+          test "$versions" != "[]" || { echo "setup.py lists no Python 3.X classifiers"; exit 1; }
+          echo "python-versions=$versions" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
