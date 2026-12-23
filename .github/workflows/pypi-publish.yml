@@ -69,8 +69,12 @@ jobs:
   # No checkout, so the import can only come from the installed wheel.
   validate:
     needs: build
-    runs-on: ubuntu-latest
+    # setup-python has no Python 3.9 build for Ubuntu 26.04 (ubuntu-latest).
+    # Move to ubuntu-latest once 3.9 support is dropped.
+    runs-on: ubuntu-24.04
     strategy:
+      # Report every Python version, even when one fails.
+      fail-fast: false
       matrix:
         python-version: ${{ fromJSON(needs.build.outputs.python-versions) }}
     steps:
