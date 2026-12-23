@@ -50,14 +50,14 @@ jobs:
           python -m build
           python -m twine check --strict dist/*
 
-      # The Python versions to validate on come from the classifiers in setup.py,
-      # so the list lives in one place.
+      # The Python versions to validate on come from the classifiers in
+      # pyproject.toml, so the list lives in one place.
       - name: List the supported Python versions
         id: python-versions
         run: |
           python -m pip install pkginfo
           versions=$(pkginfo --json dist/*.whl | jq -c '[.classifiers[] | capture("^Programming Language :: Python :: (?<v>3\\.[0-9]+)$").v]')
-          test "$versions" != "[]" || { echo "setup.py lists no Python 3.X classifiers"; exit 1; }
+          test "$versions" != "[]" || { echo "pyproject.toml lists no Python 3.X classifiers"; exit 1; }
           echo "python-versions=$versions" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -93,9 +93,9 @@ jobs:
 
           import shotgun_api3
 
+          # The package version comes from __version__ in shotgun_api3/shotgun.py.
           tag = sys.argv[1]
-          assert version("shotgun_api3") == tag, f"setup.py has {version('shotgun_api3')}, tag has {tag}"
-          assert shotgun_api3.__version__ == tag, f"shotgun.py has {shotgun_api3.__version__}, tag has {tag}"
+          assert version("shotgun_api3") == tag, f"shotgun.py has {version('shotgun_api3')}, tag has {tag}"
           assert os.path.isfile(shotgun_api3.Shotgun._get_certs_file(None)), "cacert.pem is missing"
           EOF
 

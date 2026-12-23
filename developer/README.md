@@ -35,17 +35,16 @@ We build the `docs/` folder with `tk-docs-preview` from [tk-toolchain](https://g
     - Ensure that doc strings are updated in the code itself to work with Sphinx and are correctly formatted.
     - Examples are always good especially if this a new feature or method.
     - Think about a new user to the API trying to figure out how to use the features you're documenting.
-3) Update the version value in `python-api/setup.py`  to match the version you are packaging. This controls what version users will get when installing via pip.
-4) Update the `__version__` value in `shotgun_api3/shotgun.py` to the version you're releasing. This identifies the current version within the API itself.
-5) Commit these changes in master with a commit message like `packaging for the vx.x.x release`.
-6) Create a tag based off of the master branch called `vx.x.x` to match the version number you're releasing.
-7) Push master to Github and wait for Azure Pipelines to pass on that commit. Then push your tag. Do not create the GitHub release yourself: the workflow creates it.
-8) Approve the PyPI upload.
-    - The tag starts the "Publish to PyPI" GitHub Actions workflow. It checks the versions and the Azure Pipelines result, builds the package and validates it on every Python version listed in the `setup.py` classifiers, then waits for approval.
+3) Update the `__version__` value in `shotgun_api3/shotgun.py` to the version you're releasing. This is the only place the version lives: the package version users get from pip is read from it (see `pyproject.toml`).
+4) Commit these changes in master with a commit message like `packaging for the vx.x.x release`.
+5) Create a tag based off of the master branch called `vx.x.x` to match the version number you're releasing.
+6) Push master to Github and wait for Azure Pipelines to pass on that commit. Then push your tag. Do not create the GitHub release yourself: the workflow creates it.
+7) Approve the PyPI upload.
+    - The tag starts the "Publish to PyPI" GitHub Actions workflow. It checks the Azure Pipelines result, builds the package, then validates it on every Python version listed in the `pyproject.toml` classifiers, including that its version matches the tag, then waits for approval.
     - A required reviewer of the `pypi` environment approves the run from the Actions tab ("Review deployments").
     - The workflow uploads to PyPI, then creates the GitHub release with the same files.
     - If the tag was a mistake, reject the run instead: nothing reaches PyPI, and the tag can be deleted and pushed again.
-9) Update the release notes.
+8) Update the release notes.
     - Check that the new version is on https://pypi.org/p/shotgun-api3.
     - The GitHub release starts with auto-generated notes. Edit them to add more detailed information regarding the changes in this release. This is a great place to add examples, and reasons for the change!
 
@@ -53,7 +52,7 @@ We build the `docs/` folder with `tk-docs-preview` from [tk-toolchain](https://g
 Post a message in the [Pipeline Community channel](https://community.shotgridsoftware.com/c/pipeline).
 
 ## Prepare for the Next Dev Cycle
-1) Update the `__version__` value in `shotgun_api3/shotgun.py` to the next version number with `.dev` appended to it. For example, `v3.0.24.dev`
+1) Update the `__version__` value in `shotgun_api3/shotgun.py` to the next version number with `.dev` appended to it. For example, `3.0.24.dev`
 2) Add a new section to the Changelog in the `HISTORY.rst` file with the next version number and a TBD date
 ```
     **v3.0.24 - TBD**
